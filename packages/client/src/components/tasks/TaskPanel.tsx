@@ -4,7 +4,9 @@
  * Zeigt alle Aufgaben eines Moduls, ermöglicht das Beantworten und
  * markiert bereits beantwortete Aufgaben.
  */
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
+import { useStore } from 'zustand';
+import { taskProgressStore, taskProgressKey } from '../../store/taskProgress.js';
 import { api } from '../../api/client.js';
 import { useChronotopStore } from '../../store/useChronotopStore.js';
 import { useAuthStore } from '../../store/useAuthStore.js';
@@ -34,77 +36,87 @@ export function TaskPanel() {
   const user = useAuthStore(s => s.user);
   const canAnswer = Boolean(user) || isStaticDemo;
 
-  const [tasks, setTasks]     = useState<Task[]>([]);
-  const [answers, setAnswers] = useState<Record<string, TaskAnswer>>({});  // taskId → answer
-  const [loading, setLoading] = useState(false);
-  const [drafts, setDrafts]   = useState<Record<string, string>>({});      // taskId → draft value
-  const [saving, setSaving]   = useState<Record<string, boolean>>({});
+  const scope = JSON.stringify([isStaticDemo ? 'demo' : user?.id, moduleId]);
+  const records = useStore(taskProgressStore, s => s.records);
+  const storageAvailable = useStore(taskProgressStore, s => s.storageAvailable);
+  const [loaded, setLoaded] = useState<{ scope: string; tasks: Task[]; answers: Record<string, TaskAnswer> } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const tasks = loaded?.scope === scope ? loaded.tasks : [];
+  const remoteAnswers = loaded?.scope === scope ? loaded.answers : {};
+  const progressKey = (taskId: string) => taskProgressKey(isStaticDemo ? 'demo' : 'server', user?.id, moduleId ?? '', taskId);
+  const answers = isStaticDemo
+    ? Object.fromEntries(tasks.flatMap(task => {
+        const answer = records[progressKey(task.id)]?.submitted;
+        return answer ? [[task.id, answer]] : [];
+      }))
+    : remoteAnswers;
+  const draftFor = (taskId: string) => records[progressKey(taskId)]?.draft ?? answers[taskId]?.value ?? '';
 
-  const loadData = useCallback(async () => {
+  useEffect(() => {
     if (!moduleId) return;
+    let active = true;
     setLoading(true);
-    try {
-      const [taskList, myAnswers] = await Promise.all([
-        api.getTasks(moduleId),
-        user ? api.getMyAnswers(moduleId) : Promise.resolve([]),
-      ]);
-      setTasks(taskList);
-      const answerMap: Record<string, TaskAnswer> = {};
-      for (const ans of myAnswers) answerMap[ans.taskId] = ans;
-      setAnswers(answerMap);
-      // Drafts mit vorhandenen Antworten vorbelegen
-      const draftMap: Record<string, string> = {};
-      for (const ans of myAnswers) draftMap[ans.taskId] = ans.value;
-      setDrafts(prev => ({ ...draftMap, ...prev })); // bereits getippte Drafts nicht überschreiben
-    } finally {
-      setLoading(false);
-    }
-  }, [moduleId, user]);
-
-  useEffect(() => { loadData(); }, [loadData]);
+    Promise.all([
+      api.getTasks(moduleId),
+      user && !isStaticDemo ? api.getMyAnswers(moduleId) : Promise.resolve([]),
+    ]).then(([tasks, myAnswers]) => {
+      if (active) setLoaded({ scope, tasks, answers: Object.fromEntries(myAnswers.map(a => [a.taskId, a])) });
+    }).catch(() => {
+      if (active) toast.error('Aufgaben konnten nicht geladen werden. Bitte erneut öffnen.');
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [moduleId, user?.id, scope]);
 
   async function handleSubmit(taskId: string) {
-    const value = drafts[taskId]?.trim();
+    const value = draftFor(taskId).trim();
     if (!value) { toast.error('Bitte eine Antwort eingeben.'); return; }
-    setSaving(s => ({ ...s, [taskId]: true }));
+    const key = progressKey(taskId);
+    setSaving(s => ({ ...s, [key]: true }));
     try {
       if (isStaticDemo) {
-        setAnswers(prev => ({
-          ...prev,
-          [taskId]: {
-            id: `demo-answer-${taskId}`,
-            taskId,
-            value,
-            submittedAt: new Date().toISOString(),
-          },
-        }));
-        toast.success('Antwort lokal in der Demo vorgemerkt.');
+        taskProgressStore.getState().submitDemo(key, {
+          id: `demo-answer-${taskId}`, taskId, value, submittedAt: new Date().toISOString(),
+        });
+        if (taskProgressStore.getState().storageAvailable) toast.success('Antwort in diesem Browser gespeichert.');
+        else toast.error('Antwort nur für diese Sitzung vorgemerkt. Browserspeicher nicht verfügbar.');
         return;
       }
       const answer = await api.submitAnswer(moduleId!, taskId, value);
-      setAnswers(prev => ({ ...prev, [taskId]: answer }));
+      setLoaded(prev => prev?.scope === scope ? { ...prev, answers: { ...prev.answers, [taskId]: answer } } : prev);
       toast.success('Antwort gespeichert.');
+    } catch {
+      toast.error('Antwort konnte nicht abgegeben werden. Dein Entwurf bleibt erhalten.');
     } finally {
-      setSaving(s => ({ ...s, [taskId]: false }));
+      setSaving(s => ({ ...s, [key]: false }));
     }
   }
 
   async function handleRetract(taskId: string) {
-    setSaving(s => ({ ...s, [taskId]: true }));
+    const key = progressKey(taskId);
+    // Auch eine bislang nur auf dem Server liegende Antwort als Entwurf erhalten.
+    taskProgressStore.getState().setDraft(key, draftFor(taskId));
+    setSaving(s => ({ ...s, [key]: true }));
     try {
       if (isStaticDemo) {
-        setAnswers(prev => { const n = { ...prev }; delete n[taskId]; return n; });
+        taskProgressStore.getState().retractDemo(key);
         toast.success('Lokale Demo-Antwort zurückgezogen.');
         return;
       }
       await api.deleteAnswer(moduleId!, taskId);
-      setAnswers(prev => { const n = { ...prev }; delete n[taskId]; return n; });
+      setLoaded(prev => {
+        if (prev?.scope !== scope) return prev;
+        const next = { ...prev.answers };
+        delete next[taskId];
+        return { ...prev, answers: next };
+      });
       toast.success('Antwort zurückgezogen.');
+    } catch {
+      toast.error('Antwort konnte nicht zurückgezogen werden.');
     } finally {
-      setSaving(s => ({ ...s, [taskId]: false }));
+      setSaving(s => ({ ...s, [key]: false }));
     }
   }
-
   if (!moduleId) return null;
 
   if (loading) {
@@ -150,24 +162,30 @@ export function TaskPanel() {
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
         {isStaticDemo ? (
           <div className="bg-verdigris-50 border border-verdigris-200 rounded-md px-3 py-2 text-xs text-verdigris-800">
-            Pages-Demo: Antworten werden nur lokal in diesem Browser getestet und nicht gespeichert.
+            Pages-Demo: Entwürfe und Antworten bleiben in diesem Browser auf diesem Gerät gespeichert. Sie werden nicht an eine Lehrkraft gesendet.
           </div>
         ) : !user && (
           <div className="bg-amber-50 border border-amber-200 rounded-md px-3 py-2 text-xs text-amber-800">
             Melde dich an, um Aufgaben zu beantworten.
           </div>
         )}
+        {canAnswer && !storageAvailable && (
+          <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+            Browserspeicher nicht verfügbar oder nicht vollständig lesbar. Neue Eingaben bleiben nur während dieser Sitzung erhalten. Sichere deinen Text vor dem Schließen.
+          </p>
+        )}
+        {canAnswer && !isStaticDemo && storageAvailable && <p className="text-xs text-ink-500">Entwürfe werden auf diesem Gerät gespeichert. Mit „Abschicken“ gibst du die Antwort ab.</p>}
         {tasks.map((task, idx) => (
           <TaskItem
             key={task.id}
             task={task}
             index={idx}
             answer={answers[task.id] ?? null}
-            draft={drafts[task.id] ?? ''}
-            onDraftChange={v => setDrafts(prev => ({ ...prev, [task.id]: v }))}
+            draft={draftFor(task.id)}
+            onDraftChange={v => taskProgressStore.getState().setDraft(progressKey(task.id), v)}
             onSubmit={() => handleSubmit(task.id)}
             onRetract={() => handleRetract(task.id)}
-            isSaving={saving[task.id] ?? false}
+            isSaving={saving[progressKey(task.id)] ?? false}
             disabled={!canAnswer}
           />
         ))}
@@ -279,6 +297,7 @@ function TextAnswer({ value, onChange, disabled, isAnswered }: {
       onChange={e => onChange(e.target.value)}
       disabled={disabled}
       rows={3}
+      aria-label="Antwortentwurf"
       placeholder={disabled ? 'Anmelden, um zu antworten …' : 'Deine Antwort …'}
       className={`w-full text-sm rounded border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-burgundy-400 disabled:bg-parchment-50 disabled:text-ink-400 ${
         isAnswered ? 'border-verdigris-300 bg-verdigris-50/30' : 'border-parchment-300 bg-white'

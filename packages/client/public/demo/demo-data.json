@@ -1,6 +1,6 @@
 {
   "schema": "chronotop.static-demo.v1",
-  "generatedAt": "2026-05-16T19:06:23.235Z",
+  "generatedAt": "2026-10-22T18:36:12.523Z",
   "modules": [
     {
       "id": "00000000-0000-0000-0000-000000000005",
@@ -59,59 +59,30 @@
           "moduleId": "00000000-0000-0000-0000-000000000005",
           "title": "Topografie als Ausgangspunkt: Höhe, Bach und Fils",
           "description": "Als Ebersbach im Hochmittelalter quellenmäßig fassbar wird, ist die Topografie bereits der Schlüssel: Der Kirchberg lag höher und damit sicherer als die Filsniederung; Bach, Fils und Überschwemmungsrisiko bestimmten, wo gewohnt, gearbeitet und später gebaut wurde. Ältere Spuren bleiben Hintergrundwissen, die Kartenarbeit startet aber bewusst mit historisch belastbareren Ortsbezügen.",
-          "placeId": "eb-p38",
+          "placeId": "eb-p43",
           "timeObjectId": "eb-t01",
           "followsId": null,
           "partOfId": null,
           "createdAt": "2026-05-16 19:06:21",
-          "updatedAt": "2026-05-16 19:06:21",
+          "updatedAt": "2026-10-22 18:36:10",
           "place": {
-            "id": "eb-p38",
+            "id": "eb-p43",
             "moduleId": "00000000-0000-0000-0000-000000000005",
             "lat": 48.7153,
             "lng": 9.521,
-            "name": "Mittelalterlicher Kirchberg-Kern",
-            "description": "Rekonstruierter hochwassersicherer Siedlungskern um Kirchberg und Veitskirche. Die Fläche ist ein didaktischer Untersuchungsraum, keine Katastergrenze.",
+            "name": "Kirchberg – heutiger Orientierungspunkt",
+            "description": "Dieser heutige Bezugspunkt dient der räumlichen Orientierung zum frühen Ereignis. Er datiert weder die Bebauung noch die Ausdehnung des mittelalterlichen Siedlungskerns. Die rekonstruierte Kirchberg-Fläche wird gesondert ab 1400 gezeigt.",
             "geometry": {
-              "type": "Polygon",
+              "type": "Point",
               "coordinates": [
-                [
-                  [
-                    9.5199,
-                    48.71518
-                  ],
-                  [
-                    9.52078,
-                    48.71584
-                  ],
-                  [
-                    9.52205,
-                    48.71566
-                  ],
-                  [
-                    9.52215,
-                    48.71505
-                  ],
-                  [
-                    9.52128,
-                    48.71472
-                  ],
-                  [
-                    9.52015,
-                    48.71482
-                  ],
-                  [
-                    9.5199,
-                    48.71518
-                  ]
-                ]
+                9.521,
+                48.7153
               ]
             },
-            "validFrom": "1400",
             "certainty": "reconstructed",
             "sourceOfClaim": "eb-gp-04",
             "createdAt": "2026-05-16 19:06:21",
-            "updatedAt": "2026-05-16 19:06:21"
+            "updatedAt": "2026-10-22 18:36:10"
           },
           "timeObject": {
             "id": "eb-t01",
@@ -397,19 +368,19 @@
           "moduleId": "00000000-0000-0000-0000-000000000005",
           "title": "1299 und danach: Ebersbach wird württembergischer Amts- und Marktort",
           "description": "Mit dem Übergang an Württemberg und den älteren Markt-, Zoll- und Hochgerichtsbezügen wird Ebersbach als Ort höherer lokaler Bedeutung sichtbar. LEO-BW und die Oberamtsbeschreibung helfen, die Stationen Marktplatz, Amtshaus, Posthaus und Galgenwiese nicht isoliert, sondern als Funktionsnetz zu lesen.",
-          "placeId": "eb-p12",
+          "placeId": "eb-p44",
           "timeObjectId": "eb-t03",
           "followsId": "eb-e02",
           "partOfId": null,
           "createdAt": "2026-05-16 19:06:21",
-          "updatedAt": "2026-05-16 19:06:21",
+          "updatedAt": "2026-10-22 18:36:10",
           "place": {
-            "id": "eb-p12",
+            "id": "eb-p44",
             "moduleId": "00000000-0000-0000-0000-000000000005",
             "lat": 48.714273,
             "lng": 9.523643,
-            "name": "Marktplatz",
-            "description": "Markt- und Öffentlichkeitsraum. Die Marktprivilegien, Wochen- und Jahrmärkte sowie spätere Verkehrs- und Platzumgestaltungen verdichten sich hier.",
+            "name": "Ebersbacher Ortsmitte – heutiger Orientierungspunkt",
+            "description": "Dieser heutige Bezugspunkt in der Ortsmitte verortet die Geschichte Ebersbachs räumlich. Er behauptet weder einen Marktplatz an genau dieser Stelle im Jahr 1299 noch dessen damalige Gestalt. Die datierte Marktplatz-Station bleibt ein gesonderter Ort.",
             "geometry": {
               "type": "Point",
               "coordinates": [
@@ -417,11 +388,10 @@
                 48.714273
               ]
             },
-            "validFrom": "1599",
-            "certainty": "certain",
-            "sourceOfClaim": "eb-gp-12",
+            "certainty": "reconstructed",
+            "sourceOfClaim": "eb-s03",
             "createdAt": "2026-05-16 19:06:21",
-            "updatedAt": "2026-05-16 19:06:21"
+            "updatedAt": "2026-10-22 18:36:10"
           },
           "timeObject": {
             "id": "eb-t03",
@@ -2939,6 +2909,25 @@
           "updatedAt": "2026-05-16 19:06:21"
         },
         {
+          "id": "eb-p44",
+          "moduleId": "00000000-0000-0000-0000-000000000005",
+          "lat": 48.714273,
+          "lng": 9.523643,
+          "name": "Ebersbacher Ortsmitte – heutiger Orientierungspunkt",
+          "description": "Dieser heutige Bezugspunkt in der Ortsmitte verortet die Geschichte Ebersbachs räumlich. Er behauptet weder einen Marktplatz an genau dieser Stelle im Jahr 1299 noch dessen damalige Gestalt. Die datierte Marktplatz-Station bleibt ein gesonderter Ort.",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              9.523643,
+              48.714273
+            ]
+          },
+          "certainty": "reconstructed",
+          "sourceOfClaim": "eb-s03",
+          "createdAt": "2026-10-22 18:36:10",
+          "updatedAt": "2026-10-22 18:36:10"
+        },
+        {
           "id": "eb-p06",
           "moduleId": "00000000-0000-0000-0000-000000000005",
           "lat": 48.715706,
@@ -3452,6 +3441,25 @@
           "sourceOfClaim": "eb-gp-26",
           "createdAt": "2026-05-16 19:06:21",
           "updatedAt": "2026-05-16 19:06:21"
+        },
+        {
+          "id": "eb-p43",
+          "moduleId": "00000000-0000-0000-0000-000000000005",
+          "lat": 48.7153,
+          "lng": 9.521,
+          "name": "Kirchberg – heutiger Orientierungspunkt",
+          "description": "Dieser heutige Bezugspunkt dient der räumlichen Orientierung zum frühen Ereignis. Er datiert weder die Bebauung noch die Ausdehnung des mittelalterlichen Siedlungskerns. Die rekonstruierte Kirchberg-Fläche wird gesondert ab 1400 gezeigt.",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              9.521,
+              48.7153
+            ]
+          },
+          "certainty": "reconstructed",
+          "sourceOfClaim": "eb-gp-04",
+          "createdAt": "2026-10-22 18:36:10",
+          "updatedAt": "2026-10-22 18:36:10"
         },
         {
           "id": "eb-p19",
@@ -5195,14 +5203,13 @@
             "description": "Als Ebersbach im Hochmittelalter quellenmäßig fassbar wird, ist die Topografie bereits der Schlüssel: Der Kirchberg lag höher und damit sicherer als die Filsniederung; Bach, Fils und Überschwemmungsrisiko bestimmten, wo gewohnt, gearbeitet und später gebaut wurde. Ältere Spuren bleiben Hintergrundwissen, die Kartenarbeit startet aber bewusst mit historisch belastbareren Ortsbezügen.",
             "location": {
               "@type": "Place",
-              "@id": "urn:chronotop:place:eb-p38",
-              "name": "Mittelalterlicher Kirchberg-Kern",
+              "@id": "urn:chronotop:place:eb-p43",
+              "name": "Kirchberg – heutiger Orientierungspunkt",
               "geo": {
                 "@type": "GeoCoordinates",
                 "latitude": 48.7153,
                 "longitude": 9.521
               },
-              "chronotop:validFrom": "1400",
               "chronotop:certainty": "reconstructed",
               "chronotop:sourceOfClaim": "urn:chronotop:source:eb-gp-04"
             },
@@ -5417,15 +5424,15 @@
             "description": "Mit dem Übergang an Württemberg und den älteren Markt-, Zoll- und Hochgerichtsbezügen wird Ebersbach als Ort höherer lokaler Bedeutung sichtbar. LEO-BW und die Oberamtsbeschreibung helfen, die Stationen Marktplatz, Amtshaus, Posthaus und Galgenwiese nicht isoliert, sondern als Funktionsnetz zu lesen.",
             "location": {
               "@type": "Place",
-              "@id": "urn:chronotop:place:eb-p12",
-              "name": "Marktplatz",
+              "@id": "urn:chronotop:place:eb-p44",
+              "name": "Ebersbacher Ortsmitte – heutiger Orientierungspunkt",
               "geo": {
                 "@type": "GeoCoordinates",
                 "latitude": 48.714273,
                 "longitude": 9.523643
               },
-              "chronotop:validFrom": "1599",
-              "chronotop:sourceOfClaim": "urn:chronotop:source:eb-gp-12"
+              "chronotop:certainty": "reconstructed",
+              "chronotop:sourceOfClaim": "urn:chronotop:source:eb-s03"
             },
             "temporal": {
               "@type": "chronotop:TimeObject",

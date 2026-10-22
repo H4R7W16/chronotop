@@ -199,6 +199,10 @@ export function PrintView() {
                 className="w-full rounded border border-gray-200 shadow-sm"
                 style={{ maxHeight: '380px', objectFit: 'cover' }}
               />
+              <p className="mt-1 text-xs text-gray-600">
+                © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+                {import.meta.env.VITE_CARTO_BASEMAP_API_KEY?.trim() && <> · © <a href="https://carto.com/attributions">CARTO</a></>}
+              </p>
             </section>
           )}
 

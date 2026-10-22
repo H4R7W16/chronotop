@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
   MAP_STYLES, DEFAULT_STYLE_ID, DEFAULT_CENTER, DEFAULT_ZOOM,
-  buildHistoricStyle,
+  buildHistoricStyle, FALLBACK_STYLE, isOpenStreetMapStyle,
   type MapStyleOption,
 } from '../../lib/mapStyle.js';
 import { useChronotopStore } from '../../store/useChronotopStore.js';
@@ -126,6 +126,12 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
   const setFullscreen = useChronotopStore(s => s.setFullscreen);
 
   const [styleVersion, setStyleVersion] = useState(0);
+  const [basemapStatus, setBasemapStatus] = useState<'ready' | 'fallback' | 'unavailable'>('ready');
+  const [basemapRetry, setBasemapRetry] = useState(0);
+  const activeBasemapRef = useRef(MAP_STYLES[0].spec);
+  const usingFallbackRef = useRef(false);
+  const shapeHandlersBound = useRef(false);
+  const movementHandlersBound = useRef(false);
   const showMarkers = mapLayerVisibility.markers;
   const showShapes = mapLayerVisibility.shapes;
   const showMovements = mapLayerVisibility.movements;
@@ -179,13 +185,14 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const initialStyle = MAP_STYLES.find(s => s.id === DEFAULT_STYLE_ID)!.spec;
+    const initialStyle = availableMapStyles.find(s => s.id === effectiveMapStyleId)!.spec;
+    activeBasemapRef.current = initialStyle;
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: initialStyle,
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
-      attributionControl: { compact: true },
+      attributionControl: { compact: false },
     });
 
     const styleControl = new MapStyleSwitcherControl(availableMapStyles, effectiveMapStyleId, setMapStyleId);
@@ -203,17 +210,32 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
     markMapControlContainers(map);
 
     (window as any).__chronotopMap = map;
-    map.on('load', () => {
-      mapLoadedRef.current = true;
-      installCustomLayers(map, selectEvent);
-      setStyleVersion(v => v + 1);
-    });
     map.on('style.load', () => {
+      mapLoadedRef.current = true;
       installCustomLayers(map, selectEvent);
       setStyleVersion(v => v + 1);
     });
 
     mapRef.current = map;
+    map.on('error', event => {
+      const sourceId = (event as maplibregl.ErrorEvent & { sourceId?: string }).sourceId;
+      // Fehler fachlicher Ebenen dürfen keinen Kartenanbieterwechsel auslösen.
+      if (sourceId !== 'base' && sourceId !== 'historic') return;
+      if (!activeBasemapRef.current.sources[sourceId]) return;
+      if (!usingFallbackRef.current && !isOpenStreetMapStyle(activeBasemapRef.current)) {
+        usingFallbackRef.current = true;
+        activeBasemapRef.current = FALLBACK_STYLE;
+        setBasemapStatus('fallback');
+        queueMicrotask(() => {
+          if (mapRef.current === map) {
+            mapLoadedRef.current = false;
+            map.setStyle(FALLBACK_STYLE, { diff: false });
+          }
+        });
+      } else {
+        setBasemapStatus('unavailable');
+      }
+    });
     const ro = new ResizeObserver(() => mapRef.current?.resize());
     ro.observe(containerRef.current);
 
@@ -226,6 +248,8 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
       map.remove();
       mapRef.current = null;
       mapLoadedRef.current = false;
+      shapeHandlersBound.current = false;
+      movementHandlersBound.current = false;
       hasFittedRef.current = false;
       styleControlRef.current = null;
       fullscreenControlRef.current = null;
@@ -243,10 +267,16 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoadedRef.current) return;
+    if (!map) return;
     const opt = availableMapStyles.find(s => s.id === effectiveMapStyleId);
-    if (opt) map.setStyle(opt.spec);
-  }, [availableMapStyles, effectiveMapStyleId]);
+    if (opt) {
+      activeBasemapRef.current = opt.spec;
+      usingFallbackRef.current = false;
+      setBasemapStatus('ready');
+      mapLoadedRef.current = false;
+      map.setStyle(opt.spec, { diff: false });
+    }
+  }, [availableMapStyles, effectiveMapStyleId, basemapRetry]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -532,7 +562,8 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
     if (!map) return;
     const run = () => renderShapesAndMarkers(map);
     if (mapLoadedRef.current) run();
-    else map.once('load', run);
+    else map.once('style.load', run);
+    return () => { map.off('style.load', run); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, places, selectedEventId, timeFilter, searchQuery, showMarkers, showShapes, themeFilter, styleVersion, analysisFocus, focusedEventIds]);
 
@@ -548,7 +579,7 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
         hovered: f.properties?.eventId === hoveredEventId,
       });
     });
-  }, [hoveredEventId, selectedEventId]);
+  }, [hoveredEventId, selectedEventId, styleVersion]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -620,7 +651,8 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
     };
 
     if (mapLoadedRef.current) fit();
-    else map.once('load', fit);
+    else map.once('style.load', fit);
+    return () => { map.off('style.load', fit); };
   }, [events, places]);
 
   useEffect(() => {
@@ -658,7 +690,8 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
     };
 
     if (mapLoadedRef.current) render();
-    else map.once('load', render);
+    else map.once('style.load', render);
+    return () => { map.off('style.load', render); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movements, showMovements, themeFilter, styleVersion, eventById, analysisFocus]);
 
@@ -689,12 +722,23 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
     };
 
     if (mapLoadedRef.current) apply();
-    else map.once('load', apply);
-  }, [drawPoints]);
+    else map.once('style.load', apply);
+    return () => { map.off('style.load', apply); };
+  }, [drawPoints, styleVersion]);
 
   return (
     <div className="chronotop-map-stage relative h-full w-full">
       <div ref={containerRef} className="w-full h-full" />
+      {basemapStatus !== 'ready' && (
+        <div role="status" style={{ bottom: `calc(var(--chronotop-map-scale-bottom, 5rem) + 2rem)` }} className="absolute left-3 right-3 z-50 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 shadow sm:right-auto sm:max-w-sm">
+          <p>{basemapStatus === 'fallback'
+            ? 'Gewählte Grundkarte nicht erreichbar. Ersatzkarte: OpenStreetMap.'
+            : 'Grundkarte nicht vollständig verfügbar. Ereignisse und Aufgaben bleiben nutzbar.'}</p>
+          <button type="button" onClick={() => setBasemapRetry(n => n + 1)} className="mt-1 underline font-semibold">
+            Grundkarte erneut laden
+          </button>
+        </div>
+      )}
       {selectedEventId && mapFollowMode === 'paused' && (
         <button
           type="button"
@@ -1018,7 +1062,8 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
         },
       });
     }
-    {
+    if (!shapeHandlersBound.current) {
+      shapeHandlersBound.current = true;
       let hoveredFid: string | number | null = null;
       const onMove = (e: maplibregl.MapLayerMouseEvent) => {
         const f = e.features?.[0];
@@ -1266,7 +1311,8 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
         },
       });
     }
-    {
+    if (!movementHandlersBound.current) {
+      movementHandlersBound.current = true;
       const onMvMove = (e: maplibregl.MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;

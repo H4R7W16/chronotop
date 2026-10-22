@@ -1,3 +1,4 @@
+import { formatYear } from '../../lib/timelineUtils.js';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChronotopStore } from '../../store/useChronotopStore.js';
@@ -1150,10 +1151,6 @@ function formatTimeFilter(filter: { from?: string; to?: string }): string {
   return 'alle Zeiten';
 }
 
-function formatYear(year: number): string {
-  if (year < 0) return `${Math.round(-year)} v. Chr.`;
-  return Math.round(year).toString();
-}
 
 function clipText(text: string, maxChars: number): string {
   if (maxChars < 4) return '';

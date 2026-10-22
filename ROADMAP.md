@@ -2,6 +2,22 @@
 
 Dieser Plan ergibt sich aus dem kritischen Review des aktuellen Stands und ordnet die nächsten Schritte nach Priorität.
 
+## Geprüfter Stand vom 22.10.2026
+
+CT02 ist auf dem Branch `codex/ct02-stabilization-20261022` umgesetzt. Die öffentliche Beta wird dadurch noch nicht aktualisiert.
+
+- Grundkarte ohne Pflichtschlüssel, optionales CARTO, begrenzter OSM-Fallback und sichtbare Fehler-/Wiederholungsanzeige.
+- Antwortentwürfe und Demo-Abgaben über Panelwechsel, Modulwechsel und Reload lokal erhalten; Speicherfehler sichtbar.
+- Inklusive Jahres-/Monatsgrenzen, korrekte Kalenderjahre und Erhalt von URL-Zeitfiltern.
+- Frühe Ebersbacher Ereignisse mit heutigen Ortsreferenzen; historische Flächen unverändert datiert.
+- Automatisierte Prüfung über `npm test`, `npm run build` und `npm run test:e2e:ct02`. Testumfang und Betriebsgrenzen stehen in der README.
+
+Nächste Schritte: Änderungen in die Beta integrieren und Deployment prüfen; anschließend CT03 als vollständigen historischen Untersuchungsgang pilotieren. Vor Mehrbenutzerbetrieb bleiben Backend-Typprüfung und Rechteprüfung offen.
+
+## Ursprüngliche Phasenplanung
+
+Die folgenden historischen Checklisten wurden vor späteren Implementierungen erstellt. Ihre Häkchen sind kein aktueller Funktionsnachweis.
+
 ## Phase 0 — Aufräumen ✓ abgeschlossen
 
 Codebasis testbar, dokumentiert und robust.

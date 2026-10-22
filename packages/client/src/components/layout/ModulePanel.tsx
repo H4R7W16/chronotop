@@ -1,3 +1,4 @@
+import { formatYear } from '../../lib/timelineUtils.js';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localized, type Place } from '@chronotop/shared';
@@ -14,9 +15,9 @@ import { useChronotopStore } from '../../store/useChronotopStore.js';
 
 const TIME_PRESETS: Array<{ label: string; from?: string; to?: string }> = [
   { label: 'Alle' },
-  { label: 'bis 1800', to: '1800-01-01' },
-  { label: '1800-1914', from: '1800-01-01', to: '1914-01-01' },
-  { label: '1914-45', from: '1914-01-01', to: '1945-01-01' },
+  { label: 'bis 1800', to: '1800' },
+  { label: '1800-1914', from: '1800-01-01', to: '1914' },
+  { label: '1914-45', from: '1914-01-01', to: '1945' },
   { label: 'ab 1945', from: '1945-01-01' },
 ];
 
@@ -370,8 +371,4 @@ function formatTimeFilter(filter: { from?: string; to?: string }): string {
   if (filter.from) return `ab ${formatYear(dateToYear(filter.from))}`;
   if (filter.to) return `bis ${formatYear(dateToYear(filter.to))}`;
   return 'alle Zeiten';
-}
-
-function formatYear(year: number): string {
-  return Math.round(year).toString();
 }

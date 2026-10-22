@@ -534,6 +534,16 @@ async function seed() {
       desc: 'Rekonstruierter Problemraum für Reichsarbeitsdienstlager, Kriegsgefangenenkommando und ausländische Zwangsarbeit 1944/45. Die genaue Ausdehnung bleibt unsicher.',
       geometry: forcedLaborArea, validFrom: '1934', validTo: '1945', certainty: 'reconstructed', source: stationSource(28),
     },
+    {
+      id: 'eb-p43', name: 'Kirchberg – heutiger Orientierungspunkt', lat: 48.7153, lng: 9.5210,
+      desc: 'Dieser heutige Bezugspunkt dient der räumlichen Orientierung zum frühen Ereignis. Er datiert weder die Bebauung noch die Ausdehnung des mittelalterlichen Siedlungskerns. Die rekonstruierte Kirchberg-Fläche wird gesondert ab 1400 gezeigt.',
+      geometry: pointGeometry(9.5210, 48.7153), certainty: 'reconstructed', source: stationSource(4),
+    },
+    {
+      id: 'eb-p44', name: 'Ebersbacher Ortsmitte – heutiger Orientierungspunkt', lat: 48.714273, lng: 9.523643,
+      desc: 'Dieser heutige Bezugspunkt in der Ortsmitte verortet die Geschichte Ebersbachs räumlich. Er behauptet weder einen Marktplatz an genau dieser Stelle im Jahr 1299 noch dessen damalige Gestalt. Die datierte Marktplatz-Station bleibt ein gesonderter Ort.',
+      geometry: pointGeometry(9.523643, 48.714273), certainty: 'reconstructed', source: 'eb-s03',
+    },
   ];
 
   for (const p of places) {
@@ -626,7 +636,7 @@ async function seed() {
       id: 'eb-e01',
       title: 'Topografie als Ausgangspunkt: Höhe, Bach und Fils',
       desc: 'Als Ebersbach im Hochmittelalter quellenmäßig fassbar wird, ist die Topografie bereits der Schlüssel: Der Kirchberg lag höher und damit sicherer als die Filsniederung; Bach, Fils und Überschwemmungsrisiko bestimmten, wo gewohnt, gearbeitet und später gebaut wurde. Ältere Spuren bleiben Hintergrundwissen, die Kartenarbeit startet aber bewusst mit historisch belastbareren Ortsbezügen.',
-      place: 'eb-p38', time: 'eb-t01',
+      place: 'eb-p43', time: 'eb-t01',
       sources: [ 'eb-gp-overview', 'eb-gp-arnolf', stationSource(4), 'eb-s03', 'eb-s04' ],
       actors: [{ id: 'eb-a01', role: 'heutiger Erinnerungsträger' }],
       concepts: ['eb-c01', 'eb-c02', 'eb-c09', 'eb-c10'],
@@ -645,7 +655,7 @@ async function seed() {
       id: 'eb-e03',
       title: '1299 und danach: Ebersbach wird württembergischer Amts- und Marktort',
       desc: 'Mit dem Übergang an Württemberg und den älteren Markt-, Zoll- und Hochgerichtsbezügen wird Ebersbach als Ort höherer lokaler Bedeutung sichtbar. LEO-BW und die Oberamtsbeschreibung helfen, die Stationen Marktplatz, Amtshaus, Posthaus und Galgenwiese nicht isoliert, sondern als Funktionsnetz zu lesen.',
-      place: 'eb-p12', time: 'eb-t03',
+      place: 'eb-p44', time: 'eb-t03',
       sources: [ 'eb-s03', 'eb-s04', stationSource(12), stationSource(23) ],
       actors: [
         { id: 'eb-a03', role: 'territorialer Rahmen' },

@@ -15,7 +15,7 @@ Der Name knüpft an Michail Bachtins Begriff der untrennbaren Verschränkung von
 Die öffentliche Beta ist als **statische GitHub-Pages-Demo** gedacht:
 
 - Live-Demo: <https://h4r7w16.github.io/chronotop/>
-- keine Server-Logins und keine persistente Speicherung auf GitHub Pages
+- keine Server-Logins; Antwortentwürfe und Demo-Abgaben werden nur im lokalen Browserspeicher gesichert
 - drei kuratierte Module: Ebersbach, Esslingen 1933-45, Industrialisierung an Neckar und Fils
 - Lernendenansicht, Autorendemo und Export sind testbar
 - Bearbeitungen im Autorentool bleiben lokal im Browserzustand und können als JSON-Entwurf exportiert werden
@@ -29,6 +29,34 @@ npm run build:pages
 ```
 
 Der Workflow erzeugt die Demo-Daten automatisch aus den Seeds und veröffentlicht `packages/client/dist` als Pages-Artefakt.
+
+
+### Karten und Antwortspeicherung (CT02)
+
+Ohne Konfiguration verwenden „Pergament“ und „Modern“ die schlüsselfreie OSM-Standardkarte. Optional kann in `packages/client/.env.local` ein für die Browsernutzung freigegebener CARTO-Schlüssel gesetzt werden:
+
+```dotenv
+VITE_CARTO_BASEMAP_API_KEY=...
+```
+
+Vite bettet diesen Wert in den öffentlichen Build ein; deshalb nur einen dafür vorgesehenen Schlüssel mit passenden Domain-Beschränkungen verwenden. Für Pages denselben Wert als Build-Umgebungsvariable setzen. Ohne Schlüssel werden keine CARTO-Kacheln angefordert. Bei Fehlern der gewählten Topografie-, CARTO- oder historischen Karte wird einmal auf OSM gewechselt. Ein Ausfall der Ersatzkarte bleibt sichtbar und kann manuell erneut versucht werden. Ereignisse und Aufgaben funktionieren weiter.
+
+Die OSM-Standardserver sind ein externer Best-effort-Dienst, ohne Verfügbarkeitszusage. Für eine größere Auslieferung die [OSM-Nutzungsregeln](https://operations.osmfoundation.org/policies/tiles/) prüfen und eine passend dimensionierte Kartenversorgung wählen. Chronotop verwendet normale Browser-Caches und sichtbare Attribution; keine Offline-Downloads oder Kachel-Vorabrufe. CARTO-Konfiguration: [offizielle Dokumentation](https://docs.carto.com/faqs/carto-basemaps/).
+
+Entwürfe werden bei jeder Eingabe je Betriebsart, Benutzer, Modul und Aufgabe im Browser gespeichert. In der Pages-Demo bleiben auch Abgaben und Rücknahmen nach Reload erhalten. Im Serverbetrieb sind lokale Entwürfe und tatsächliche Abgaben getrennt. Die Anzeige warnt bei nicht verfügbarem oder vollem Browserspeicher. Browserdaten löschen, private Sitzungen oder ein Gerätewechsel können lokale Antworten entfernen; es gibt keine Cloud-Synchronisation dieser Entwürfe.
+
+Zeitgrenzen sind inklusiv: `to=1945` umfasst das ganze Jahr, `to=1945-05` den ganzen Mai. Jahresanzeigen verwenden das Kalenderjahr. Ebersbachs frühe Ereignisse referenzieren ausdrücklich heutige Orientierungspunkte; historische Flächen werden dadurch nicht rückdatiert.
+
+### CT02 prüfen
+
+```bash
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e:ct02
+```
+
+Die CT02-Browserprüfung baut die statische Beta unter `/chronotop/beta/` und prüft Panel-/Modulwechsel, Reload, Abgabe/Rücknahme, Speicherfehler, Zeitfilter, Karten-Fallback sowie Tablet-Hochformat. Externe Kacheln werden dabei kontrolliert simuliert. Der Test benötigt weder einen API-Schlüssel noch einen laufenden Backendserver. Er nutzt den versionierten Demo-Snapshot; Seed-Änderungen vorher mit `DB_PATH` auf eine isolierte lokale Testdatenbank und `npm run pages:prepare` exportieren.
 
 ---
 

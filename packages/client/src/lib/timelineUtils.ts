@@ -1,3 +1,4 @@
+import { dateInterval, dateRangesOverlap } from './calendar.js';
 import type { Event, LocalizedString } from '@chronotop/shared';
 
 function localized(value: LocalizedString, lang: string, fallback = ''): string {
@@ -29,22 +30,15 @@ export function getEventEndDate(event: Event): string | null {
 // Sortiert Ereignisse nach Datum
 export function sortEventsByDate(events: Event[]): Event[] {
   return [...events].sort((a, b) => {
-    const da = getEventDate(a) ?? '';
-    const db = getEventDate(b) ?? '';
-    return da.localeCompare(db);
+    const da = dateInterval(getEventDate(a))?.start ?? Infinity;
+    const db = dateInterval(getEventDate(b))?.start ?? Infinity;
+    return da === db ? 0 : da - db;
   });
 }
 
 // Konvertiert ein ISO-Datum (YYYY oder YYYY-MM-DD) in eine fraktionale Jahreszahl
 export function dateToYear(dateStr: string): number {
-  // Format: YYYY-MM-DD oder YYYY
-  const match = dateStr.match(/^(-?\d+)(?:-(\d{2}))?(?:-(\d{2}))?/);
-  if (!match) return parseInt(dateStr, 10);
-  const year = parseInt(match[1], 10);
-  const month = match[2] ? parseInt(match[2], 10) : 1;
-  const day = match[3] ? parseInt(match[3], 10) : 1;
-  // Fraktionaler Jahresanteil für genauere Position auf der Achse
-  return year + ((month - 1) * 30 + (day - 1)) / 365;
+  return dateInterval(dateStr)?.start ?? NaN;
 }
 
 // Filter: passt das Ereignis zur Volltextsuche?
@@ -89,25 +83,7 @@ export function isPlaceValidInRange(
   filterFrom: string | undefined,
   filterTo: string | undefined,
 ): boolean {
-  // Wenn kein Filter aktiv ist, ist der Place sichtbar
-  if (!filterFrom && !filterTo) return true;
-
-  // Wenn keine Gültigkeit am Place gesetzt: gilt als immer-sichtbar
-  if (!validFrom && !validTo) return true;
-
-  // Überlappungs-Logik: Intervalle [a1,a2] und [b1,b2] überlappen, wenn
-  // a1 <= b2 UND a2 >= b1. Wir behandeln NULL-Grenzen als ±unendlich.
-  const a1 = validFrom ?? null;
-  const a2 = validTo   ?? null;
-  const b1 = filterFrom ?? null;
-  const b2 = filterTo   ?? null;
-
-  // a1 > b2 → Place beginnt nach Filter-Ende → keine Überlappung
-  if (a1 && b2 && a1 > b2) return false;
-  // a2 < b1 → Place endet vor Filter-Anfang → keine Überlappung
-  if (a2 && b1 && a2 < b1) return false;
-
-  return true;
+  return dateRangesOverlap(validFrom, validTo, filterFrom, filterTo);
 }
 
 // Filter: liegt das Ereignis im Zeitbereich?
@@ -117,9 +93,7 @@ export function isEventInTimeRange(event: Event, from?: string, to?: string): bo
   const end = getEventEndDate(event);
   if (!start) return true;
 
-  if (from && end && end < from) return false;
-  if (to && start > to) return false;
-  return true;
+  return dateRangesOverlap(start, end, from, to);
 }
 
 // Berechnet sinnvolle Tick-Abstände für die Achse (in Jahren)
@@ -160,4 +134,10 @@ export function layoutEvents(events: Event[]): LayoutedEvent[] {
     result.push({ event, startYear: start, endYear: end, lane });
   }
   return result;
+}
+
+/** Ein Datum im November gehört noch zum selben Kalenderjahr. */
+export function formatYear(year: number): string {
+  const calendarYear = Math.floor(year);
+  return calendarYear < 0 ? `${-calendarYear} v. Chr.` : String(calendarYear);
 }

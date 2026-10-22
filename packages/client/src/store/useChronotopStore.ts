@@ -5,6 +5,8 @@ import { DEFAULT_STYLE_ID, type MapStyleOption } from '../lib/mapStyle.js';
 import type { ThemeFilter } from '../lib/themeFilters.js';
 import type { ContentModule, Event, Place, TimeObject, Source, Actor, Concept, Movement, Task } from '@chronotop/shared';
 
+let latestModuleLoad = 0;
+
 export type SelectionOrigin = 'map' | 'timeline' | 'detail' | 'concept' | 'author' | 'url' | 'programmatic';
 export type MapFollowMode = 'auto' | 'paused';
 export interface MapLayerVisibility {
@@ -189,6 +191,7 @@ export const useChronotopStore = create<ChronotopState>((set, get) => ({
   },
 
   loadModuleData: async (moduleId: string) => {
+    const request = ++latestModuleLoad;
     const [moduleData, events, places, timeObjects, sources, actors, concepts, movements, tasks] = await Promise.all([
       api.getModule(moduleId),
       api.getEvents(moduleId),
@@ -200,6 +203,7 @@ export const useChronotopStore = create<ChronotopState>((set, get) => ({
       api.getMovements(moduleId),
       api.getTasks(moduleId),
     ]);
+    if (request !== latestModuleLoad) return;
     const previousSelectedEventId = get().selectedEventId;
     const selectedEventId = previousSelectedEventId && events.some(event => event.id === previousSelectedEventId)
       ? previousSelectedEventId
@@ -221,7 +225,7 @@ export const useChronotopStore = create<ChronotopState>((set, get) => ({
       mapFollowMode: 'auto',
       analysisFocus: null,
       analysisFocusMapRequest: 0,
-      timeFilter: {},
+      // Der URL-Hook setzt Zeitfilter; ein asynchroner Datenabruf darf sie nicht löschen.
       themeFilter: [],
       demoDraftDirty: false,
     }));
