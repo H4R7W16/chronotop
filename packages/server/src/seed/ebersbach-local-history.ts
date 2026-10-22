@@ -1,6 +1,6 @@
 // Seed: Ebersbach an der Fils - Stadtentwicklung am Geschichtspfad
 //
-// Lokalgeschichtliches MVP-Modul fuer Sek I 8-10.
+// Lokalgeschichtliches Modul mit Untersuchungspilot für Sek I 8-10 und Kursstufe.
 // Leitfrage: Wie wurde aus einem Marktort an Strasse, Bach und Fils
 // eine Industriestadt und heutige Stadtlandschaft?
 
@@ -93,9 +93,9 @@ async function seed() {
     [
       modId,
       'Ebersbach an der Fils: Stadtentwicklung am Geschichtspfad',
-      'Lokalgeschichtliches Kartenmodul für Sek I 8-10: Lernende untersuchen, wie Topografie, Reichsstraße, Markt, Fils, Mühlen, Eisenbahn, Industrie, NS-Zwangsarbeit, Nachkriegswachstum und Stadtsanierung die Entwicklung Ebersbachs prägten. Alle 33 Stationen des städtischen Geschichtspfads sind als Stations- und Quellenlayer sichtbar; die Karte zeichnet aber nur historisch relevante Achsen, Linien und Räume. Rekonstruierte historische Räume werden ausdrücklich als unsicher gekennzeichnet.',
+      'Lokalgeschichtliches Kartenmodul für Sek I 8-10 und Kursstufe, mit dem Untersuchungsgang „Burg oder Burggarten?“: Lernende untersuchen, wie Topografie, Reichsstraße, Markt, Fils, Mühlen, Eisenbahn, Industrie, NS-Zwangsarbeit, Nachkriegswachstum und Stadtsanierung die Entwicklung Ebersbachs prägten. Alle 33 Stationen des städtischen Geschichtspfads sind als Stations- und Quellenlayer sichtbar; die Karte zeichnet aber nur historisch relevante Achsen, Linien und Räume. Rekonstruierte historische Räume werden ausdrücklich als unsicher gekennzeichnet.',
       'Kreismedienzentrum Esslingen',
-      '1.0.0-mvp',
+      '1.1.0-ct03',
       'Quellenabhängig; eigene didaktische Redaktion CC-BY-SA 4.0',
     ],
   );
@@ -241,6 +241,7 @@ async function seed() {
   ];
 
   const sources = [
+    { id: 'eb-s10', type: 'text' as SourceType, title: 'Deutsche Biographie: Johann Friedrich Schwan', url: 'https://www.deutsche-biographie.de/gnd119032112.html', license: 'Deutsche Biographie; Rechte beim Anbieter', desc: 'Normdateneintrag und ADB-Artikel von Theodor Schott (1891). Lebensdaten 1729–1760; die biografische Darstellung von 1891 ist selbst historisch einzuordnen.' },
     {
       id: 'eb-s01',
       type: 'text' as SourceType,
@@ -335,9 +336,9 @@ async function seed() {
       geometry: pointGeometry(9.523811, 48.714573), validFrom: '1535', certainty: 'probable', source: stationSource(2),
     },
     {
-      id: 'eb-p03', station: 3, name: 'Burggarten / Fritz-Kauffmann-Straße', lat: 48.715092, lng: 9.523845,
-      desc: 'Flurname und Erinnerungsort einer möglichen Niederungsburg. Der Geschichtspfad betont, dass eine Burg hier nicht archäologisch gesichert ist; die Geometrie ist daher als wahrscheinlicher Referenzpunkt zu lesen.',
-      geometry: pointGeometry(9.523845, 48.715092), validFrom: '1160', certainty: 'contested', source: stationSource(3),
+      id: 'eb-p03', station: 3, name: 'Burggarten / Fritz-Kauffmann-Straße – heutiger Ortsbezug', lat: 48.715092, lng: 9.523845,
+      desc: 'Heutiger Ortsbezug zum Flurnamen Burggarten. Der Geschichtspfad nennt eine mögliche Niederungsburg, jedoch keinen archäologischen Nachweis. Die heutige Koordinate belegt weder eine Burg noch eine seit 1160 gültige historische Lage.',
+      geometry: pointGeometry(9.523845, 48.715092), certainty: 'contested', source: stationSource(3),
     },
     {
       id: 'eb-p04', station: 4, name: 'Historisches Viertel Kirchberg', lat: 48.715463, lng: 9.520792,
@@ -579,7 +580,8 @@ async function seed() {
     { id: 'eb-t12', type: 'instant', date: '1945-04-04', certainty: 'certain' as Certainty, label: '4. April 1945' },
     { id: 'eb-t13', type: 'span', start: '1949', end: '1976', certainty: 'certain' as Certainty, label: '1949-1976' },
     { id: 'eb-t14', type: 'span', start: '1990', end: '2012', certainty: 'certain' as Certainty, label: '1990-2012' },
-    { id: 'eb-t15', type: 'span', start: '1729', end: '1787', certainty: 'certain' as Certainty, label: '1729-1787' },
+    { id: 'eb-t15', type: 'span', start: '1729', end: '1760', certainty: 'certain' as Certainty, label: '1729–1760 (Lebenszeit)' },
+    { id: 'eb-t16', type: 'instant', date: '1943', certainty: 'certain' as Certainty, label: '1943' },
   ];
 
   for (const t of times) {
@@ -598,7 +600,7 @@ async function seed() {
     { id: 'eb-c06', kind: 'analytical', label: 'Industrialisierung', desc: 'Wandel von Gewerbe, Arbeit, Kapital, Fabriken, Arbeiterwohnen und Ortsbild seit dem späten 19. Jahrhundert.' },
     { id: 'eb-c07', kind: 'analytical', label: 'Arbeiterwohnen', desc: 'Wohn- und Sozialräume, die mit Fabriken, Zuzug, Kirchen und städtischer Erweiterung verbunden sind.' },
     { id: 'eb-c08', kind: 'analytical', label: 'NS-Zwangsarbeit', desc: 'Gewaltgeschichte von Lager, Kriegsgefangenschaft, ausländischer Zwangsarbeit und betrieblicher Nutzung im Krieg.' },
-    { id: 'eb-c09', kind: 'source', label: 'Quellenkritik', desc: 'Unterscheidung von Primärquelle, späterer Darstellung, historischer Karte, moderner Referenz und didaktischer Rekonstruktion.' },
+    { id: 'eb-c09', kind: 'analytical', label: 'Quellenkritik', desc: 'Unterscheidung von Primärquelle, späterer Darstellung, historischer Karte, moderner Referenz und didaktischer Rekonstruktion.' },
     { id: 'eb-c10', kind: 'analytical', label: 'Präzisionsgeometrie', desc: 'Exakte moderne Geometrien, wahrscheinliche historische Referenzpunkte und rekonstruierte Untersuchungsräume werden sichtbar unterschieden.' },
     { id: 'eb-c11', kind: 'narrative', label: 'Erinnerungskultur', desc: 'Wie lokale Geschichte durch Museum, Geschichtspfad, Brunnen, Stolpersteine, Literatur und Stadtraum erzählt wird.' },
     { id: 'eb-c12', kind: 'analytical', label: 'Strukturwandel', desc: 'Umnutzung von Industrieflächen, Verkehrsentlastung, Stadtsanierung und neue öffentliche Räume nach 1945.' },
@@ -632,6 +634,7 @@ async function seed() {
   }
 
   const events: EventSeed[] = [
+    { id: 'eb-e17', title: '1943: Luftschutzstollen an der Leintelstraße', desc: '1943 wurde an der Leintelstraße ein Stollen für den zivilen Luftschutz angelegt. Der Geschichtspfad nennt die Leintelstraße 31. Der Stationspunkt dient zur Orientierung im Quartier und bezeichnet keinen vermessenen Stolleneingang.', place: 'eb-p05', time: 'eb-t16', sources: [stationSource(5)], actors: [], concepts: ['eb-c07', 'eb-c11'] },
     {
       id: 'eb-e01',
       title: 'Topografie als Ausgangspunkt: Höhe, Bach und Fils',
@@ -726,10 +729,10 @@ async function seed() {
     },
     {
       id: 'eb-e09',
-      title: 'Arbeiterwohnen, katholische Gemeinde und Luftschutz: die Siedlung als Sozialraum',
-      desc: 'Die Siedlung um die Leintelstraße entstand nicht als dekoratives Wohnviertel, sondern aus Zuzug, Arbeit, Konfession und städtischem Wachstum. Die Herz-Jesu-Kirche und der Luftschutzstollen zeigen, wie Industrialisierung, Religion und Kriegserfahrung im selben Quartier sichtbar werden.',
-      place: 'eb-p41', time: 'eb-t09',
-      sources: [ stationSource(5), stationSource(26) ],
+      title: 'Um 1900–1931: Arbeiterwohnen und katholische Gemeinde an der Leintelstraße',
+      desc: 'Um 1900 entstanden Arbeiterwohnungen an der Leintelstraße, ab 1919 folgte die Siedlung an Blumen- und Gartenstraße. Die Herz-Jesu-Kirche wurde 1931 geweiht. Diese Entwicklung verbindet Wohnbedarf, Zuzug und die wachsende katholische Gemeinde.',
+      place: 'eb-p05', time: 'eb-t09',
+      sources: [ stationSource(5) ],
       actors: [{ id: 'eb-a05', role: 'Arbeiterinnen, Arbeiter und Familien' }],
       concepts: ['eb-c07', 'eb-c06', 'eb-c11'],
       follows: 'eb-e08',
@@ -809,9 +812,9 @@ async function seed() {
     {
       id: 'eb-e16',
       title: 'Sonnenwirtle: Lokalgeschichte zwischen Armut, Strafjustiz und Literatur',
-      desc: 'Friedrich Schwahn, der Sonnenwirtle, eignet sich als Reflexionspunkt: Lokale Kriminalgeschichte wurde über Schiller und Hermann Kurz zu Literatur und Erinnerung. Die Aufgabe ist nicht, den Räuber zu romantisieren, sondern soziale Lage, Recht, Gewalt und Erzählung zu unterscheiden.',
+      desc: 'Friedrich Schwahn (1729–1760), der Sonnenwirtle, eignet sich als Reflexionspunkt. Die Zeitleiste zeigt seine Lebenszeit; die spätere literarische Rezeption ist davon zu unterscheiden: Lokale Kriminalgeschichte wurde über Schiller und Hermann Kurz zu Literatur und Erinnerung. Die Aufgabe ist nicht, den Räuber zu romantisieren, sondern soziale Lage, Recht, Gewalt und Erzählung zu unterscheiden.',
       place: 'eb-p31', time: 'eb-t15',
-      sources: [ stationSource(31), stationSource(18), 'eb-s03' ],
+      sources: [ 'eb-s10', stationSource(31), stationSource(18), 'eb-s03' ],
       actors: [{ id: 'eb-a11', role: 'historische Person und Erinnerungsfigur' }],
       concepts: ['eb-c09', 'eb-c11'],
       follows: null,
@@ -863,17 +866,17 @@ async function seed() {
   const tasks = [
     {
       id: 'eb-task-01',
-      title: 'Kartenbefund: Warum liegt der frühe Ort am Kirchberg?',
-      prompt: 'Blende zuerst Stationen, Fils, Ebersbach und Kirchberg-Fläche ein. Erkläre mit mindestens drei Kartenbelegen, warum der historische Kern nicht einfach in der Filsniederung entstand.',
-      answer: 'Erwartet: Kirchberg als höherer, hochwassersicherer Kern; Filsniederung/Bettelspitz als riskanter und sozial anders genutzter Raum; Ebersbach/Fils als Wasser- und Gewerbefaktor; Veitskirche/Kirchberg als früher Orientierungspunkt. Gute Antworten unterscheiden sichere und rekonstruierte Geometrie.',
+      title: 'Kartenbefund: Kirchberg und Hochwasser',
+      prompt: 'Vergleiche den heutigen Kirchberg mit der Filsniederung. Notiere eine räumliche Beobachtung und eine Vermutung zur Siedlungslage. Prüfe beide am Geschichtspfad, Station 4, S. 13: Dort werden Gebäude im Lagerbuch von 1477 genannt. Erkläre, warum heutige Lage und spätere Belege die Ortsgestalt um 1160 nicht beweisen.',
+      answer: 'Erwartet: Beobachtung der heutigen Lage, daraus abgeleitete und als solche benannte Vermutung zum Hochwasserschutz; Abgleich mit Station 4/S. 13. Das Lagerbuch von 1477 und die ab 1400 rekonstruierte Kirchberg-Fläche belegen keine exakten Siedlungsgrenzen um 1160.',
       target: 'eb-e01',
       position: 1,
     },
     {
       id: 'eb-task-02',
       title: 'Quellenkritik: Burg oder Burggarten?',
-      prompt: 'Vergleiche Burggarten, Kirchberg-Kern, Geschichtspfad und LEO-BW. Formuliere, was zur mittelalterlichen Burgtradition gesagt werden darf und was nicht.',
-      answer: 'Gesichert bzw. gut belegbar sind hochmittelalterliche Personen- und Herrschaftsbezüge sowie die Bedeutung des Kirchbergraums. Nicht gesichert ist eine exakt archäologisch nachgewiesene Burgfläche am Burggarten. Deshalb muss die Karte contested/probable/reconstructed sichtbar machen.',
+      prompt: 'Öffne den Untersuchungsgang „Burg oder Burggarten?“. Prüfe die Auszüge von 1844, die heutige Stadtbroschüre und die Orientierungskarte. Verfasse und überarbeite einen Kartentext mit konkreten Belegstellen und einer begründeten Grenze deiner Aussage.',
+      answer: 'Erwartet: M1 A berichtet 1844 über eine Mitteilung von 1535; M1 B verbindet eine Vermutung mit älteren Flurnamenbelegen. M2 unterscheidet die mögliche Lage bei der Kirche vom denkbaren Niederungsstandort und nennt fehlende archäologische Nachweise. M3 orientiert heute. Die Materialien sichern keine genaue mittelalterliche Burgfläche; fehlender Nachweis bedeutet nicht, dass es keine Burg gab.',
       target: 'eb-e02',
       position: 2,
     },

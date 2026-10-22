@@ -445,24 +445,21 @@ async function seed() {
       name: 'Wilhelmspflege / Theodor-Rothschild-Haus',
       lat: 48.746955,
       lng: 9.312110,
-      desc: 'Israelitisches Waisenhaus und wichtiges Zentrum juedischen Lebens. 1938 wurden Kinder bedroht und beraubt, Lehrkraefte misshandelt; 1939 wurde die Einrichtung endgueltig geschlossen.',
+      desc: 'Standort des 1913 eingeweihten Neubaus der Wilhelmspflege an der Mülbergerstraße. Die 1842 eröffnete Einrichtung befand sich zuvor am Entengraben. 1938 wurden Kinder bedroht und beraubt, Lehrkräfte misshandelt; 1939 wurde die Einrichtung geschlossen.',
       geometry: pointGeometry(9.312110, 48.746955),
-      validFrom: '1842',
+      validFrom: '1913',
       validTo: '1945',
       certainty: 'probable',
       source: 'es-sq02',
     },
     {
       id: 'es-p13',
-      name: 'Staedtisches Krankenhaus / Klinikum Esslingen',
+      name: 'Klinikum Esslingen – heutiger Orientierungspunkt',
       lat: 48.737456,
       lng: 9.326378,
-      desc: 'Moderner Referenzpunkt fuer das staedtische Krankenhaus. LEO-BW nennt fuer Esslingen wohl 236 Opfer von Zwangssterilisationen im staedtischen Krankenhaus.',
+      desc: 'Heutiger Orientierungspunkt des Klinikums, kein nachgewiesener historischer Tatort. Die genaue Lage der damaligen Eingriffe ist anhand der hier verwendeten Materialien nicht gesichert. Der LEO-BW-Beitrag nennt Zwangssterilisationen im städtischen Krankenhaus; die heutige Koordinate belegt deren Ort nicht.',
       geometry: pointGeometry(9.326378, 48.737456),
-      validFrom: '1934',
-      validTo: '1945',
-      certainty: 'probable',
-      source: 'es-sq01',
+      certainty: 'reconstructed', source: 'es-sq01',
     },
     {
       id: 'es-p14',
@@ -525,7 +522,7 @@ async function seed() {
   }
 
   const times = [
-    { id: 'es-t01', type: 'instant', date: '1933-01-30', label: '30. Januar 1933', certainty: 'certain' },
+    { id: 'es-t01', type: 'span', start: '1933', end: '1933', label: '1933 (Prozess im Stadtraum)', certainty: 'certain' },
     { id: 'es-t02', type: 'span', start: '1933-03-01', end: '1933-07-31', label: 'Maerz-Juli 1933', certainty: 'certain' },
     { id: 'es-t03', type: 'instant', date: '1933-04-01', label: '1. April 1933', certainty: 'certain' },
     { id: 'es-t04', type: 'span', start: '1933-03-01', end: '1936-12-31', label: '1933-1936', certainty: 'certain' },
@@ -656,9 +653,7 @@ async function seed() {
   const concepts = [
     {
       id: 'es-c01',
-      kind: 'analytical',
-      label: 'Gleichschaltung',
-      desc: 'Historisch-analytischer Begriff fuer die Unterwerfung von Staat, Kommunen, Parteien, Vereinen, Medien und Verwaltung unter nationalsozialistische Kontrolle.',
+      kind: 'source', label: '„Gleichschaltung“', desc: 'Begriff der NS-Sprache, 1933 in Gesetzen verwendet. Er bezeichnete die Unterwerfung von Staat und Gesellschaft unter NS-Kontrolle. Auch die heutige Geschichtsschreibung nutzt ihn, muss seinen verschleiernden Ursprung aber kenntlich machen.',
     },
     {
       id: 'es-c02',
@@ -668,9 +663,7 @@ async function seed() {
     },
     {
       id: 'es-c03',
-      kind: 'analytical',
-      label: 'Arisierung',
-      desc: 'Analytischer Begriff fuer Zwangsverkauf, Enteignung und Verdraengung juedischer Geschaefte, Betriebe und beruflicher Existenzen.',
+      kind: 'source', label: '„Arisierung“', desc: 'Rassistischer NS-Begriff für die erzwungene Übertragung jüdischen Eigentums an nichtjüdische Erwerber oder den Staat. Anführungszeichen kennzeichnen die Tätersprache; gemeint sind Enteignung, Zwangsverkauf und wirtschaftliche Verfolgung.',
     },
     {
       id: 'es-c04',
@@ -839,7 +832,7 @@ async function seed() {
       sources: ['es-sq01', 'es-sq16', 'es-sq17'],
       actors: [
         { id: 'es-a09', role: 'Opfer' },
-        { id: 'es-a10', role: 'medizinisch-buerokratische Mitwirkung' },
+        // Keine pauschale Unternehmenszuordnung ohne konkreten Beleg.
       ],
       concepts: ['es-c08', 'es-c09', 'es-c10', 'es-c11'],
       follows: null,
@@ -847,7 +840,7 @@ async function seed() {
     {
       id: 'es-e09',
       title: 'Zwangsarbeit: Kriegswirtschaft im Neckar- und Industrieraum',
-      desc: 'Zwangsarbeit war in Esslingen kein Randthema. Die lokale Studie von Elisabeth Timm nennt fuer 1944 mehr als 11.000 Zwangsarbeiter in Ruestungsproduktion und Luftschutzstollenbau; LEO-BW nennt fuer 1942/43 rund 4.000 und 169 Todesfaelle zwischen 1939 und 1945. Die rekonstruierte Flaeche dient als Arbeitsraum, um Betriebe, Wege, Lager, Stollen, kommunale Verantwortung und Nachbarschaft zusammenzudenken.',
+      desc: 'Zwangsarbeit war in Esslingen kein Randthema. Der LEO-BW-Ortsbeitrag nennt für 1942/43 rund 4.000 Zwangsarbeitskräfte sowie 169 Todesfälle zwischen 1939 und 1945. Die Studie von Elisabeth Timm dient zur weiteren Recherche. Zahlen mit ungeklärtem räumlichem oder zeitlichem Bezug werden hier nicht als vergleichbare Zeitreihe verwendet. Die rekonstruierte Flaeche dient als Arbeitsraum, um Betriebe, Wege, Lager, Stollen, kommunale Verantwortung und Nachbarschaft zusammenzudenken.',
       place: 'es-p07',
       time: 'es-t09',
       sources: ['es-sq09', 'es-sq01'],
@@ -903,7 +896,7 @@ async function seed() {
     {
       id: 'es-e13',
       title: '22. April 1945: kampflose Uebergabe an US-Streitkraefte',
-      desc: 'Das alte Modul hatte hier die franzoesische Armee zu frueh gesetzt. Die Quellenlage ist klarer: Esslingen wurde am 22. April 1945 von US-Truppen besetzt beziehungsweise ihnen kampflos uebergeben. LEO-BW und Das Jahr 1945 nennen den Abzug der NS-Kreisleitung, die Aufloesung des Volkssturms und die Kontaktaufnahme zu US-Truppen bei Waeldenbronn. Die Karte zeigt deshalb Waeldenbronn, Innenstadt und Neckarzugang als Raum des Zusammenbruchs.',
+      desc: 'Esslingen wurde am 22. April 1945 von US-Truppen besetzt beziehungsweise ihnen kampflos uebergeben. LEO-BW und Das Jahr 1945 nennen den Abzug der NS-Kreisleitung, die Aufloesung des Volkssturms und die Kontaktaufnahme zu US-Truppen bei Waeldenbronn. Die Karte zeigt deshalb Waeldenbronn, Innenstadt und Neckarzugang als Raum des Zusammenbruchs.',
       place: 'es-p08',
       time: 'es-t13',
       sources: ['es-sq01', 'es-sq14'],

@@ -5,6 +5,8 @@ import { useUrlSync } from '../../hooks/useUrlSync.js';
 import { MapView } from '../map/MapView.js';
 import { TimelineView } from '../timeline/TimelineView.js';
 import { DetailPanel } from '../detail/DetailPanel.js';
+import { BurgPilot } from '../tasks/BurgPilot.js';
+import { BURG_MODULE } from '../../content/burgPilot.js';
 import { TaskPanel } from '../tasks/TaskPanel.js';
 import { WorkbenchLayout } from './WorkbenchLayout.js';
 import { ModulePanel } from './ModulePanel.js';
@@ -41,6 +43,8 @@ export function LearningLayout() {
       && eventMatchesTheme(selectedEvent, themeFilter, i18n.language);
   }, [i18n.language, searchQuery, selectedEvent, themeFilter, timeFilter.from, timeFilter.to]);
 
+  const [pilotOpen, setPilotOpen] = useState(false);
+  useEffect(() => setPilotOpen(false), [moduleId]);
   const [contextOpen, setContextOpen] = useState(false);
   const [contextTab, setContextTab] = useState<ContextTab>('details');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -76,6 +80,13 @@ export function LearningLayout() {
         : 'Details';
 
   return (
+    <>
+    {pilotOpen && moduleId === BURG_MODULE && <BurgPilot onClose={() => setPilotOpen(false)} onMap={() => {
+      const store = useChronotopStore.getState();
+      store.setTimeFilter({}); store.setThemeFilter([]); store.setSearchQuery(''); store.setAnalysisFocus(null);
+      store.setMapLayerVisibility({ markers: true, shapes: true }); store.selectEvent('eb-e02', { origin: 'programmatic' }); store.resumeMapFollow(); store.requestMapFocus();
+      setPilotOpen(false);
+    }} />}
     <WorkbenchLayout
       storageKey={`learn:${moduleId ?? 'module'}`}
       map={<MapView />}
@@ -90,6 +101,8 @@ export function LearningLayout() {
       inspectorLabel={inspectorLabel}
       onInspectorClose={closeContext}
       stageActions={(
+        <div className="flex flex-col items-start gap-3">
+
         <button
           type="button"
           onClick={() => setFilterOpen(current => !current)}
@@ -119,6 +132,8 @@ export function LearningLayout() {
             </span>
           )}
         </button>
+        {moduleId === BURG_MODULE && !filterOpen && <button type="button" onClick={() => setPilotOpen(true)} className="pointer-events-auto min-h-[44px] rounded-md bg-burgundy-600 px-4 py-2 text-sm font-semibold text-white shadow-xl">Burg-Pilot öffnen</button>}
+      </div>
       )}
       sidePanelVisible={filterOpen}
       sidePanelLabel="Filter und Kartensteuerung"
@@ -155,13 +170,14 @@ export function LearningLayout() {
 
           <div className="min-h-0 flex-1 overflow-hidden">
             {contextTab === 'tasks'
-              ? <TaskPanel />
+              ? <TaskPanel onOpenPilot={() => setPilotOpen(true)} />
               : <DetailPanel preferredTab={contextTab === 'sources' ? 'sources' : 'overview'} showInlineClose={false} />
             }
           </div>
         </div>
       )}
     />
+    </>
   );
 }
 

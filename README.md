@@ -210,3 +210,11 @@ Pull Requests willkommen. Vorher bitte:
 npm test          # Backend-Tests grün
 npm run test:e2e  # E2E-Tests grün (lokal)
 ```
+
+## CT03: Burg oder Burggarten?
+
+Im Ebersbach-Modul der Lernansicht öffnet **Burg-Pilot öffnen** einen vollständigen Untersuchungsgang für Sek I und Kursstufe. Beide Stufen arbeiten mit geprüften Originalauszügen, einer gekennzeichneten Zusammenfassung und einer heutigen Ortsorientierung. Belegnotizen, Abwägung, Kartentext, Selbstprüfung, Revision und Transfer sind browserlokal wiederaufnehmbar und als Markdown exportierbar. Lehrhinweise und Erwartungshorizont sind integriert.
+
+Die Seed-Daten korrigieren außerdem Quellenstatus, Datierungen, NS-Begriffe und unbelegte Akteurszuordnungen. [Quellenprüfung und Bedienung](docs/content/ct03-quellen-und-pilot.md), [Umsetzungsplan](docs/superpowers/plans/2026-10-22-ct03-content-pilot.md).
+
+Mit einer separaten Prüfdatenbank zunächst npm run pages:prepare ausführen; die Seeds ersetzen Demomodule und gehören nicht ungeprüft auf eine mit Lernantworten befüllte Datenbank. npm run test:e2e:ct03 baut die Pages-Fassung unter /chronotop/beta/ auf Port 4176 und prüft beide Stufen einschließlich CT02-Regressionen. Arbeitsstände werden nicht an Lehrkräfte gesendet; auf gemeinsam genutzten Geräten keine vertraulichen Angaben in die Demo schreiben. Reale Unterrichtserprobung bleibt gesondert.

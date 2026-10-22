@@ -64,7 +64,7 @@ async function seed() {
       title: 'LEO-BW / Historischer Atlas: Die Industrie in Baden und Wuerttemberg 1895',
       url: 'https://www.leo-bw.de/detail-gis/-/Detail/details/DOKUMENT/kgl_atlas/HABW_11_07/Die%2BIndustrie%2Bin%2BBaden%2Bund%2BW%C3%BCrttemberg%2B1895',
       license: 'LEO-BW / Landesarchiv Baden-Wuerttemberg',
-      desc: 'Kartografischer Ausgangspunkt fuer die Frage, wo Industrie um 1895 in Baden und Wuerttemberg konzentriert war.',
+      desc: 'Historische Atlasdarstellung über das Jahr 1895, keine 1895 entstandene Karte. Blatt XI,7, bearbeitet von Hermann Grees; Beiwort von Willi Alfred Boelcke. Der Historische Atlas wurde 1972–1988 herausgegeben. Bezugsjahr und Entstehungszeit sind zu unterscheiden.',
     },
     {
       id: 'nf-s03',
@@ -432,7 +432,7 @@ async function seed() {
     { id: 'nf-c01', kind: 'analytical', label: 'Raumfaktor', desc: 'Analytischer Begriff fuer Bedingungen, die industrielle Entwicklung raeumlich beguenstigen oder begrenzen: Verkehr, Energie, Topografie, Arbeitskraefte, Kapital, Verwaltung.' },
     { id: 'nf-c02', kind: 'analytical', label: 'Infrastruktur', desc: 'Dauerhafte technische Einrichtungen wie Bahnlinien, Bahnhoefe, Bruecken und Energieanlagen, die wirtschaftliche Nutzung von Raeumen veraendern.' },
     { id: 'nf-c03', kind: 'analytical', label: 'Industriekorridor', desc: 'Raeumliche Verdichtung mehrerer Industrieorte entlang gemeinsamer Verkehrs-, Energie- oder Arbeitsmaerkte.' },
-    { id: 'nf-c04', kind: 'source', label: 'Historische Industriekarte', desc: 'Kartentyp, der Konzentrationen sichtbar macht, aber Kategorien, Massstab und Auswahl kritisch pruefbar macht.' },
+    { id: 'nf-c04', kind: 'analytical', label: 'Geschichtskarte', desc: 'Nachträgliche kartografische Darstellung historischer Sachverhalte. Auswahl, Kategorien, Maßstab und Datengrundlage müssen geprüft werden; das Bezugsjahr ist nicht das Herstellungsjahr.' },
     { id: 'nf-c05', kind: 'analytical', label: 'Standortfaktor', desc: 'Bedingung, die einen Produktionsort wahrscheinlicher macht: Wasser- oder Dampfkraft, Bahnanschluss, Arbeitskraefte, Zulieferer, Kapital, Absatzmarkt oder politischer Rahmen.' },
     { id: 'nf-c06', kind: 'analytical', label: 'Praezisionsgeometrie', desc: 'Unterscheidung zwischen exakter moderner Referenzgeometrie, wahrscheinlichem historischem Standort und didaktisch rekonstruierter Untersuchungsflaeche.' },
     { id: 'nf-c07', kind: 'analytical', label: 'Pfadabhaengigkeit', desc: 'Fruehe Infrastrukturentscheidungen koennen spaetere Industrieansiedlungen, Pendelwege und Stadtentwicklung dauerhaft vorstrukturieren.' },
@@ -495,7 +495,7 @@ async function seed() {
     },
     {
       id: 'nf-e07', title: '1880: WMF macht Geislingen zum grossen Metallwarenstandort',
-      desc: 'Mit der Fusion zur Wuerttembergischen Metallwarenfabrik wird aus einem lokalen Produktionsort ein grossbetrieblich sichtbarer Industriestandort. Die Industriekarte von 1895 ermoeglicht danach eine Kontrollfrage: Passt die einzelne Unternehmensgeschichte zum regionalen Muster aus Metallwaren, Maschinenbau und Bahnraum?',
+      desc: 'Mit der Fusion zur Wuerttembergischen Metallwarenfabrik wird aus einem lokalen Produktionsort ein grossbetrieblich sichtbarer Industriestandort. Die spätere Atlasdarstellung über 1895 ermöglicht eine Kontrollfrage: Passt die einzelne Unternehmensgeschichte zum regionalen Muster aus Metallwaren, Maschinenbau und Bahnraum?',
       place: 'nf-p12', time: 'nf-t06', sources: ['nf-s14', 'nf-s02'], actors: ['nf-a06', 'nf-a03'], concepts: ['nf-c03', 'nf-c04', 'nf-c05'],
       follows: 'nf-e04',
     },
@@ -506,8 +506,8 @@ async function seed() {
       follows: 'nf-e07',
     },
     {
-      id: 'nf-e09', title: 'Industriekarte 1895: Cluster lesen, nicht Orte sammeln',
-      desc: 'Die Karte "Die Industrie in Baden und Wuerttemberg 1895" verdichtet das Modul: Esslingen, Goeppingen, Geislingen und Cannstatt erscheinen nicht isoliert, sondern als Teil eines mittleren Neckar- und Filstalclusters. Zugleich bleibt die Karte Quelle: Sie zeigt Branchen und Groessenordnungen, aber keine Arbeitswege, Konflikte oder exakten Fabrikgrenzen.',
+      id: 'nf-e09', title: 'Industrie im Jahr 1895: eine spätere Atlasdarstellung prüfen',
+      desc: 'Die Karte "Die Industrie in Baden und Wuerttemberg 1895" verdichtet das Modul: Esslingen, Goeppingen, Geislingen und Cannstatt erscheinen nicht isoliert, sondern als Teil eines mittleren Neckar- und Filstalclusters. Die im 20. Jahrhundert erarbeitete Darstellung ordnet historische Daten nach ausgewählten Branchen und Größenklassen. Sie ist keine zeitgenössische Karte von 1895 und zeigt weder Arbeitswege noch Konflikte oder exakte Fabrikgrenzen.',
       place: 'nf-p01', time: 'nf-t08', sources: ['nf-s02', 'nf-s07', 'nf-s12'], actors: ['nf-a03', 'nf-a04'], concepts: ['nf-c03', 'nf-c04', 'nf-c06'],
       follows: 'nf-e08',
     },
@@ -519,7 +519,7 @@ async function seed() {
     },
     {
       id: 'nf-e11', title: '1895-1914: Neckar-Fils als vernetzter Industrieraum',
-      desc: 'Am Ende steht kein Merksatz, sondern ein begruendetes Raumurteil: Industrialisierung an Neckar und Fils entsteht aus dem Zusammenwirken von Talraeumen, Bahntrassen, Knoten, Energie, Facharbeit, Unternehmen und staatlicher Infrastrukturpolitik. Gute Antworten belegen diese Deutung mit Linien, Punkten, Flaechen und Quellenkritik.',
+      desc: 'Zwischen 1895 und 1914 veränderten sich industrielle Standorte und Verbindungen im Neckar-Fils-Raum. Welche Faktoren erklären ihre Verteilung? Die Materialien erlauben unterschiedliche Gewichtungen von Verkehrswegen, Energie, Arbeitskräften und Unternehmensentscheidungen. Prüfe diese Erklärungen an konkreten Fällen.',
       place: 'nf-p01', time: 'nf-t10', sources: ['nf-s01', 'nf-s02', 'nf-s12', 'nf-s13', 'nf-s14', 'nf-s15', 'nf-s16'], actors: ['nf-a01', 'nf-a03', 'nf-a04', 'nf-a05'], concepts: ['nf-c01', 'nf-c03', 'nf-c04', 'nf-c05', 'nf-c06', 'nf-c07'],
       follows: 'nf-e10',
     },
@@ -599,8 +599,8 @@ async function seed() {
     },
     {
       id: 'nf-task-03',
-      title: 'Quellenkritik: Industriekarte 1895',
-      prompt: 'Pruefe die Industriekarte von 1895: Was macht sie fuer die Deutung des Neckar-Fils-Raums stark, und wo braucht sie Ergaenzung durch andere Quellen?',
+      title: 'Darstellungskritik: Industrie im Jahr 1895',
+      prompt: 'Prüfe die spätere Atlasdarstellung über die Industrie im Jahr 1895: Unterscheide Bezugsjahr und Entstehungszeit. Was leisten Auswahl und Kategorien für die Deutung des Neckar-Fils-Raums, und wo brauchst du zeitgenössische Quellen?',
       answer: 'Stark sichtbar werden Branchenkonzentration, Lagebeziehungen und industrielle Verdichtung. Ergaenzt werden muessen genaue Werkslagen, Arbeitsbedingungen, soziale Konflikte, Genderaspekte, Eigentum, Pendelwege und Unsicherheiten der Geometrie.',
       target: 'nf-e09',
       position: 3,
