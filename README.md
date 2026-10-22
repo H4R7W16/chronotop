@@ -14,7 +14,8 @@ Der Name knüpft an Michail Bachtins Begriff der untrennbaren Verschränkung von
 
 Die öffentliche Beta ist als **statische GitHub-Pages-Demo** gedacht:
 
-- Live-Demo: <https://h4r7w16.github.io/chronotop/>
+- Beta mit CT02: <https://h4r7w16.github.io/chronotop/beta/>
+- Bisheriger stabiler Stand: <https://h4r7w16.github.io/chronotop/>
 - keine Server-Logins; Antwortentwürfe und Demo-Abgaben werden nur im lokalen Browserspeicher gesichert
 - drei kuratierte Module: Ebersbach, Esslingen 1933-45, Industrialisierung an Neckar und Fils
 - Lernendenansicht, Autorendemo und Export sind testbar

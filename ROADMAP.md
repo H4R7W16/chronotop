@@ -4,7 +4,7 @@ Dieser Plan ergibt sich aus dem kritischen Review des aktuellen Stands und ordne
 
 ## Geprüfter Stand vom 22.10.2026
 
-CT02 ist auf dem Branch `codex/ct02-stabilization-20261022` umgesetzt. Die öffentliche Beta wird dadurch noch nicht aktualisiert.
+CT02 ist in den Produktbranch `feat/ipad-learner-ui` integriert. Der Workflow `Deploy GitHub Pages beta` veröffentlicht diesen Branch unter <https://h4r7w16.github.io/chronotop/beta/>; ein Branch-Push allein startet die Veröffentlichung nicht.
 
 - Grundkarte ohne Pflichtschlüssel, optionales CARTO, begrenzter OSM-Fallback und sichtbare Fehler-/Wiederholungsanzeige.
 - Antwortentwürfe und Demo-Abgaben über Panelwechsel, Modulwechsel und Reload lokal erhalten; Speicherfehler sichtbar.
@@ -12,7 +12,7 @@ CT02 ist auf dem Branch `codex/ct02-stabilization-20261022` umgesetzt. Die öffe
 - Frühe Ebersbacher Ereignisse mit heutigen Ortsreferenzen; historische Flächen unverändert datiert.
 - Automatisierte Prüfung über `npm test`, `npm run build` und `npm run test:e2e:ct02`. Testumfang und Betriebsgrenzen stehen in der README.
 
-Nächste Schritte: Änderungen in die Beta integrieren und Deployment prüfen; anschließend CT03 als vollständigen historischen Untersuchungsgang pilotieren. Vor Mehrbenutzerbetrieb bleiben Backend-Typprüfung und Rechteprüfung offen.
+Nach erfolgreichem Pages-Deployment Karte, Antworterhalt und Zeitfilter öffentlich prüfen. Nächster Entwicklungsschritt ist CT03 als vollständiger historischer Untersuchungsgang. Vor Mehrbenutzerbetrieb bleiben Backend-Typprüfung und Rechteprüfung offen.
 
 ## Ursprüngliche Phasenplanung
 
