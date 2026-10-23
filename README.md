@@ -14,10 +14,11 @@ Der Name knüpft an Michail Bachtins Begriff der untrennbaren Verschränkung von
 
 Die öffentliche Beta ist als **statische GitHub-Pages-Demo** gedacht:
 
-- Beta mit CT02: <https://h4r7w16.github.io/chronotop/beta/>
+- Beta mit CT02 und CT03: <https://h4r7w16.github.io/chronotop/beta/>
 - Bisheriger stabiler Stand: <https://h4r7w16.github.io/chronotop/>
 - keine Server-Logins; Antwortentwürfe und Demo-Abgaben werden nur im lokalen Browserspeicher gesichert
 - drei kuratierte Module: Ebersbach, Esslingen 1933-45, Industrialisierung an Neckar und Fils
+- Ebersbach: vollständiger Burg-Pilot für Sek I und Kursstufe mit Quellenprüfung, Revision, lokaler Wiederaufnahme und Markdown-Export
 - Lernendenansicht, Autorendemo und Export sind testbar
 - Bearbeitungen im Autorentool bleiben lokal im Browserzustand und können als JSON-Entwurf exportiert werden
 
