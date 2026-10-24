@@ -7,7 +7,8 @@ import { useChronotopStore } from '../../store/useChronotopStore.js';
 import { isStaticDemo } from '../../config.js';
 const empty=emptyInvestigation();
 const fieldClass='w-full rounded-md border border-parchment-300 bg-white px-3 py-2 text-base text-ink-800 focus:outline-none focus:ring-2 focus:ring-burgundy-500';
-const buttonClass='min-h-[44px] rounded-md border border-parchment-300 px-4 py-2 font-semibold text-ink-800 hover:bg-parchment-100 focus-visible:outline-2 focus-visible:outline-burgundy-600 disabled:opacity-40';
+const buttonBaseClass='min-h-[44px] rounded-md border border-parchment-300 px-4 py-2 font-semibold text-ink-800 focus-visible:outline-2 focus-visible:outline-burgundy-600 disabled:opacity-40';
+const buttonClass=buttonBaseClass+' hover:bg-parchment-100';
 
 export function BurgPilot({onClose,onMap}:{onClose:()=>void;onMap:()=>void}) {
   const user=useAuthStore(s=>s.user);
@@ -43,7 +44,7 @@ export function BurgPilot({onClose,onMap}:{onClose:()=>void;onMap:()=>void}) {
         <div><p className="text-xs font-semibold uppercase tracking-wide text-burgundy-700">Ebersbach · Untersuchungsgang · Fassung {BURG_VERSION}</p><h1 id="burg-heading" className="font-serif text-2xl font-bold">Burg oder Burggarten?</h1></div>
         <div className="flex flex-wrap items-center gap-2"><label className="text-sm">Lernstufe<select aria-label="Lernstufe" className={fieldClass} value={level} onChange={e=>{const next=e.target.value as PilotLevel;setLevel(next);investigationStore.getState().update(investigationKey(isStaticDemo?'demo':'server',user?.id,next),{});}}><option value="sek1">Sek I (8–10)</option><option value="kurs">Kursstufe</option></select></label><button className={buttonClass} onClick={onClose}>Zur Karte / schließen</button></div>
       </div>
-      <nav aria-label="Untersuchungsschritte" className="mx-auto mt-3 flex max-w-6xl gap-2 overflow-x-auto pb-1">{steps.map((s,i)=><button key={s} aria-current={value.step===i?'step':undefined} className={buttonClass+' shrink-0 '+(value.step===i?'bg-burgundy-600 !text-white hover:bg-burgundy-700':'bg-white')} onClick={()=>update({step:i})}>{i+1}. {s}</button>)}</nav>
+      <nav aria-label="Untersuchungsschritte" className="mx-auto mt-3 flex max-w-6xl gap-2 overflow-x-auto pb-1">{steps.map((s,i)=><button key={s} aria-current={value.step===i?'step':undefined} className={buttonBaseClass+' shrink-0 '+(value.step===i?'bg-burgundy-600 !text-white hover:bg-burgundy-700':'bg-white hover:bg-parchment-100')} onClick={()=>update({step:i})}>{i+1}. {s}</button>)}</nav>
     </header>
     <main ref={body} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
       <div className="mx-auto max-w-5xl space-y-6">

@@ -63,3 +63,9 @@ Die Prüfung betrifft den Materialkern und die korrigierten Aussagen, keine voll
 - Elf Browserabläufe bestanden: sechs CT02-Regressionsabläufe plus fünf CT03-Tests, darunter vollständiger Sek-I- und Kursstufengang, Wiederaufnahme, Modul-/Stufenwechsel, Export, gesperrter Speicher und zwei Tabs.
 - Abschließende Screenshots bei 1366 × 900 und 390 × 844 visuell geprüft. Echte Kartenkacheln im separaten lokalen Browserdurchgang geladen; Kartenwechsel und Erhalt einer Belegnotiz bestätigt.
 - Unabhängiger Review nach Korrektur ohne verbleibenden konkreten Befund. Keine reale Erprobung mit Lernenden durchgeführt.
+
+## Hover-Kontrastkorrektur (24.10.2026)
+- Ursache: Der aktive Untersuchungsschritt erbte neben seinem dunkelroten Hover-Stil auch den hellen allgemeinen Hover-Stil. Dessen CSS-Regel gewann; weiße Schrift auf hellem Hintergrund ergab nur 1,124:1 Kontrast.
+- Korrektur: Gemeinsame Schaltflächenbasis von der allgemeinen Hover-Farbe getrennt. Aktive und inaktive Schritte erhalten jeweils genau ihren passenden Hover-Stil.
+- Regression: Zwei neue Browsertests scheiterten zuerst am tatsächlichen Hover-Kontrast in beiden Lernstufen. Nach der Korrektur bestehen alle 13 CT02/CT03-Browserabläufe sowie 121 Unit-Tests. Die neuen Tests prüfen alle fünf Schritte beider Stufen bei Hover, normal und mit Tastaturfokus anhand der berechneten Farben.
+- Prüfkriterium: mindestens 4,5:1 Textkontrast nach [W3C, SC 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html); daraus wird keine pauschale Barrierefreiheitszertifizierung abgeleitet.

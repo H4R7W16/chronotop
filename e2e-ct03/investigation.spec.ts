@@ -84,3 +84,35 @@ test('älterer zweiter Tab erhält Text nach bloßer Navigation; Kartensteuerung
  await expect(page.getByRole('textbox',{name:'Mein erster Kartentext',exact:true})).toHaveValue('Neuer Text aus dem ersten Tab');
  await other.close();
 });
+
+// SC 1.4.3: visible text must retain at least 4.5:1 contrast, including hover/focus.
+for (const level of ['sek1','kurs']) {
+ test('lesbarer Kontrast aktiver Untersuchungsschritte bei Hover und Tastatur: '+level, async ({page}) => {
+  await localOnly(page); await page.goto(entry); await open(page);
+  await page.getByRole('combobox',{name:'Lernstufe',exact:true}).selectOption(level);
+  const navigation=page.getByRole('navigation',{name:'Untersuchungsschritte'});
+  for (let n=1;n<=5;n++) {
+   await step(page,n);
+   const active=navigation.getByRole('button',{name:new RegExp('^'+n+'\\.')});
+   await expect(active).toHaveAttribute('aria-current','step');
+   const readable=async (state:string) => {
+    const ratio=await active.evaluate(el=>{
+     const style=getComputedStyle(el);
+     const luminance=(css:string)=>{
+      const channels=(css.match(/[\d.]+/g)??[]).map(Number);
+      if(channels.length<3||(channels.length===4&&channels[3]!==1))throw Error('Opaque RGB colors required');
+      const linear=channels.slice(0,3).map(c=>{const s=c/255;return s<=0.04045?s/12.92:((s+0.055)/1.055)**2.4;});
+      return linear[0]*0.2126+linear[1]*0.7152+linear[2]*0.0722;
+     };
+     const fg=luminance(style.color),bg=luminance(style.backgroundColor);
+     return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+    });
+    expect(ratio,level+' Schritt '+n+' '+state).toBeGreaterThanOrEqual(4.5);
+   };
+   await active.hover(); await readable('Hover');
+   await page.mouse.move(1,1); await readable('Normal');
+   await active.focus(); await active.press('Tab'); await page.keyboard.press('Shift+Tab');
+   await expect(active).toBeFocused(); await readable('Tastaturfokus');
+  }
+ });
+}
