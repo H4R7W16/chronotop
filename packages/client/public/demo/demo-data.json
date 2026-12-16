@@ -1202,8 +1202,8 @@
         {
           "id": "eb-e07",
           "moduleId": "00000000-0000-0000-0000-000000000005",
-          "title": "1846/47: Die Eisenbahn schneidet und verbindet Ebersbach",
-          "description": "Die Filsbahn war kein neutraler Strich auf der Karte. Sie schnitt durch den Ort und entzog alten Fuhr- und Straßengewerben Bedeutung, verband Ebersbach aber zugleich mit Rohstoffen, Pendelwegen, Märkten und späteren Fabriken. Die präzise Trasse dient als moderne Referenz für diese langfristige Raumwirkung.",
+          "title": "1846/47 – Die Filsbahn in Ebersbach",
+          "description": "1846/47 wurde die Bahn durch Ebersbach gebaut. Am 11. Oktober 1847 öffnete der Bahnhof. Für wen änderten sich Wege und Verdienstmöglichkeiten, als mehr Waren mit dem Zug fuhren?",
           "placeId": "eb-p35",
           "timeObjectId": "eb-t07",
           "followsId": "eb-e06",
@@ -1423,8 +1423,8 @@
         {
           "id": "eb-e08",
           "moduleId": "00000000-0000-0000-0000-000000000005",
-          "title": "1887-1914: Industrie entsteht am Rand, nahe Fils und Bahn",
-          "description": "Die Industrialisierung Ebersbachs zeigt eine klare Standortlogik: Fabriken siedelten besonders an der Talaue, an Wasser- und Bahnbezügen sowie an Ortsrändern. Martin & Söhne, textile Betriebe, Kauffmann, Haefele, Schuler und andere Standorte verändern Arbeit, Bevölkerung und Stadtbild.",
+          "title": "1887–1914 – Textilbetriebe an der Fils",
+          "description": "1887 nahm die Spinnerei und Weberei Martin & Söhne in Ebersbach den Betrieb auf. Wo lagen die Fabriken im Verhältnis zu Ort, Fils und Bahn und was lässt sich über die Wahl ihrer Standorte sagen?",
           "placeId": "eb-p40",
           "timeObjectId": "eb-t08",
           "followsId": "eb-e07",
@@ -5954,8 +5954,8 @@
           {
             "@type": "Event",
             "@id": "urn:chronotop:event:eb-e07",
-            "name": "1846/47: Die Eisenbahn schneidet und verbindet Ebersbach",
-            "description": "Die Filsbahn war kein neutraler Strich auf der Karte. Sie schnitt durch den Ort und entzog alten Fuhr- und Straßengewerben Bedeutung, verband Ebersbach aber zugleich mit Rohstoffen, Pendelwegen, Märkten und späteren Fabriken. Die präzise Trasse dient als moderne Referenz für diese langfristige Raumwirkung.",
+            "name": "1846/47 – Die Filsbahn in Ebersbach",
+            "description": "1846/47 wurde die Bahn durch Ebersbach gebaut. Am 11. Oktober 1847 öffnete der Bahnhof. Für wen änderten sich Wege und Verdienstmöglichkeiten, als mehr Waren mit dem Zug fuhren?",
             "location": {
               "@type": "Place",
               "@id": "urn:chronotop:place:eb-p35",
@@ -6051,8 +6051,8 @@
           {
             "@type": "Event",
             "@id": "urn:chronotop:event:eb-e08",
-            "name": "1887-1914: Industrie entsteht am Rand, nahe Fils und Bahn",
-            "description": "Die Industrialisierung Ebersbachs zeigt eine klare Standortlogik: Fabriken siedelten besonders an der Talaue, an Wasser- und Bahnbezügen sowie an Ortsrändern. Martin & Söhne, textile Betriebe, Kauffmann, Haefele, Schuler und andere Standorte verändern Arbeit, Bevölkerung und Stadtbild.",
+            "name": "1887–1914 – Textilbetriebe an der Fils",
+            "description": "1887 nahm die Spinnerei und Weberei Martin & Söhne in Ebersbach den Betrieb auf. Wo lagen die Fabriken im Verhältnis zu Ort, Fils und Bahn und was lässt sich über die Wahl ihrer Standorte sagen?",
             "location": {
               "@type": "Place",
               "@id": "urn:chronotop:place:eb-p40",
@@ -7140,8 +7140,8 @@
         {
           "id": "nf-e02",
           "moduleId": "00000000-0000-0000-0000-000000000004",
-          "title": "Maschinenfabrik Esslingen: Eisenbahn erzeugt Industrie",
-          "description": "Die Maschinenfabrik Esslingen zeigt die Rueckkopplung zwischen Infrastruktur und Industrie. Die Bahn braucht Lokomotiven, Wagen, Bruecken, Maschinen und Wartung; genau daraus entstehen Nachfrage, Facharbeit und Zulieferbeziehungen. Der Standort ist deshalb mehr als ein Fabrikpunkt: Er ist ein Indiz fuer staatliche Eisenbahnpolitik und regionale Industrialisierung.",
+          "title": "Maschinenfabrik Esslingen und die ersten Lokomotiven",
+          "description": "1846 wurde die Maschinenfabrik Esslingen gegründet. Im Oktober 1847 lieferte sie die ersten Lokomotiven an die württembergische Staatsbahn. Welche Rolle spielten der Bahnanschluss, staatliche Aufträge und das Geld der Gründer für den Betrieb?",
           "placeId": "nf-p04",
           "timeObjectId": "nf-t02",
           "followsId": "nf-e01",
@@ -11621,8 +11621,8 @@
           {
             "@type": "Event",
             "@id": "urn:chronotop:event:nf-e02",
-            "name": "Maschinenfabrik Esslingen: Eisenbahn erzeugt Industrie",
-            "description": "Die Maschinenfabrik Esslingen zeigt die Rueckkopplung zwischen Infrastruktur und Industrie. Die Bahn braucht Lokomotiven, Wagen, Bruecken, Maschinen und Wartung; genau daraus entstehen Nachfrage, Facharbeit und Zulieferbeziehungen. Der Standort ist deshalb mehr als ein Fabrikpunkt: Er ist ein Indiz fuer staatliche Eisenbahnpolitik und regionale Industrialisierung.",
+            "name": "Maschinenfabrik Esslingen und die ersten Lokomotiven",
+            "description": "1846 wurde die Maschinenfabrik Esslingen gegründet. Im Oktober 1847 lieferte sie die ersten Lokomotiven an die württembergische Staatsbahn. Welche Rolle spielten der Bahnanschluss, staatliche Aufträge und das Geld der Gründer für den Betrieb?",
             "location": {
               "@type": "Place",
               "@id": "urn:chronotop:place:nf-p04",

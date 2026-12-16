@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useModuleData } from '../../hooks/useModuleData.js';
@@ -10,6 +10,7 @@ import { BurgPilot, type BurgOverlay } from '../tasks/BurgPilot.js';
 import { MarkerContent, markerLabel } from '../tasks/BurgMap.js';
 import { sites } from '../../content/burgMap.js';
 import { BURG_MODULE } from '../../content/burgPilot.js';
+import { isRailModule } from '../../content/railRegion.js';
 import { TaskPanel } from '../tasks/TaskPanel.js';
 import { WorkbenchLayout } from './WorkbenchLayout.js';
 import { ModulePanel } from './ModulePanel.js';
@@ -20,6 +21,7 @@ import { eventMatchesTheme } from '../../lib/themeFilters.js';
 import type { TimelineDockMode } from './TimelineDock.js';
 
 type ContextTab = 'details' | 'sources' | 'tasks';
+const RailCase = lazy(() => import('../rail/RailCase.js'));
 
 export function LearningLayout() {
   useModuleData();
@@ -49,6 +51,18 @@ export function LearningLayout() {
   const [pilotOpen, setPilotOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const directEntry = params.get('fall') === 'burg';
+  const railOpen = isRailModule(moduleId) && params.get('fall') === 'eisenbahn';
+  function setRailOpen(open: boolean) {
+    const next = new URLSearchParams(params);
+    if (open) {
+      setPreview(null);
+      setPilotOpen(false);
+      next.set('fall', 'eisenbahn');
+    } else {
+      next.delete('fall');
+    }
+    setParams(next, { replace: true });
+  }
   const [preview, setPreview] = useState<(BurgOverlay & { selection: number }) | null>(null);
   const places = useChronotopStore(s => s.places);
   const showPreview = moduleId === BURG_MODULE && preview?.selection === selectionRevision && selectedEventId === 'eb-e02';
@@ -129,6 +143,9 @@ export function LearningLayout() {
 
   return (
     <>
+    {railOpen && <Suspense fallback={<div role="status" className="fixed inset-0 z-[2000] grid place-items-center bg-parchment-50">Karten und Belege werden geladen …</div>}>
+      <RailCase onClose={() => setRailOpen(false)} />
+    </Suspense>}
     {(pilotOpen || directEntry) && moduleId === BURG_MODULE && <BurgPilot onClose={() => closePilot()} onMap={overlay => {
       const store = useChronotopStore.getState();
       store.setTimeFilter({}); store.setThemeFilter([]); store.setSearchQuery(''); store.setAnalysisFocus(null);
@@ -183,6 +200,7 @@ export function LearningLayout() {
           )}
         </button>
         {moduleId === BURG_MODULE && !filterOpen && <button type="button" onClick={openPilot} className="pointer-events-auto min-h-[44px] rounded-md bg-burgundy-600 px-4 py-2 text-sm font-semibold text-white shadow-xl">Burg-Pilot öffnen</button>}
+        {isRailModule(moduleId) && !filterOpen && <button type="button" onClick={() => setRailOpen(true)} className="pointer-events-auto min-h-[44px] rounded-md bg-verdigris-600 px-4 py-2 text-sm font-semibold text-white shadow-xl">Eisenbahn untersuchen</button>}
         {showPreview && <button type="button" className="burg-atlas-exit" onClick={() => setPreview(null)}>
           {preview?.revised ? 'Überarbeitete Karte' : 'Erste Karte'} ausblenden ×
         </button>}
@@ -223,7 +241,7 @@ export function LearningLayout() {
 
           <div className="min-h-0 flex-1 overflow-hidden">
             {contextTab === 'tasks'
-              ? <TaskPanel onOpenPilot={openPilot} />
+              ? <TaskPanel onOpenPilot={openPilot} onOpenRail={() => setRailOpen(true)} />
               : <DetailPanel preferredTab={contextTab === 'sources' ? 'sources' : 'overview'} showInlineClose={false} />
             }
           </div>

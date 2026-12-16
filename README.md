@@ -19,6 +19,7 @@ Die öffentliche Beta ist als **statische GitHub-Pages-Demo** gedacht:
 - keine Server-Logins; Antwortentwürfe und Demo-Abgaben werden nur im lokalen Browserspeicher gesichert
 - drei kuratierte Module: Ebersbach, Esslingen 1933-45, Industrialisierung an Neckar und Fils
 - Ebersbach: vollständiger Burg-Pilot für Sek I und Kursstufe mit Quellenprüfung, Revision, lokaler Wiederaufnahme und Markdown-Export
+- [Eine Eisenbahn, zwei Geschichten](https://h4r7w16.github.io/chronotop/beta/#/learn/00000000-0000-0000-0000-000000000004?fall=eisenbahn) verbindet die Module Industrialisierung und Ebersbach über einen gemeinsamen Arbeitsstand.
 - Lernendenansicht, Autorendemo und Export sind testbar
 - Bearbeitungen im Autorentool bleiben lokal im Browserzustand und können als JSON-Entwurf exportiert werden
 
@@ -211,6 +212,18 @@ Pull Requests willkommen. Vorher bitte:
 npm test          # Backend-Tests grün
 npm run test:e2e  # E2E-Tests grün (lokal)
 ```
+
+## Eine Eisenbahn, zwei Geschichten
+
+Für wen bedeutete die Industrialisierung Fortschritt? **Eisenbahn untersuchen** öffnet die Untersuchung in den Modulen „Industrialisierung an Neckar und Fils“ und „Ebersbach“. Beide Einstiege führen zu denselben Entwürfen für Sek I und Kursstufe. Lernende vergleichen Karten und Originale, legen eigene Wirkungspfeile mit Belegen und schreiben ein Urteil. Das Ergebnisblatt lässt sich drucken, als PDF sichern oder als Markdown herunterladen.
+
+Unter Windows startet nach `npm ci` die Datei `run-eisenbahn.bat` die lokale Demo. Bei bereits laufender Demo auf Port 4177 genügt [der lokale Direktlink](http://127.0.0.1:4177/#/learn/00000000-0000-0000-0000-000000000004?fall=eisenbahn). Für eine POSIX-Shell gilt der folgende Aufruf.
+
+```sh
+VITE_STATIC_DEMO=true VITE_BASE_PATH=/ npm run dev -w packages/client -- --host 127.0.0.1 --port 4177 --strictPort --open '/#/learn/00000000-0000-0000-0000-000000000004?fall=eisenbahn'
+```
+
+[Unterrichtsablauf, Karten und Quellen](docs/content/eisenbahn.md) · `npm run test:e2e:ct03 -- rail.spec.ts` prüft den neuen Fall im Pages-Build.
 
 ## CT03: Burg oder Burggarten?
 

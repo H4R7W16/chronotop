@@ -1,0 +1,44 @@
+.rail-sheet {
+  max-width: 880px; padding: 28px 34px; margin: auto;
+  background: white; border: 1px solid var(--line); border-radius: 9px;
+}
+.rail-sheet p, .rail-sheet-chain strong { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rail-sheet h2 { margin-top: 6px; }
+.rail-sheet h3 { margin: 20px 0 7px; color: var(--wine); font-size: 23px; }
+.rail-sheet h4 { font: 650 15px/1.35 var(--font-sans); }
+.rail-sheet-question { font-size: 17px; margin-block: 4px 15px; }
+.rail-sheet-maps { gap: 12px; margin-bottom: 7px; }
+.rail-sheet-maps figcaption { font-weight: 650; margin-bottom: 6px; }
+.rail-sheet .rail-site { min-height: 0; min-width: 0; }
+.rail-sheet .rail-site span { min-height: 0; padding: 4px 7px; font-size: 12px; }
+.rail-sheet-chain, .rail-sheet-refs > section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.rail-sheet-refs { font-size: 14px; }
+.rail-sheet-refs p, .rail-sheet-chain p { margin-top: 4px; }
+.rail-print { display: none; }
+@media screen and (max-width: 730px) {
+  .rail-sheet { padding: 16px; }
+  .rail-sheet-maps { grid-template-columns: minmax(0,1fr); }
+}
+@page railSheet { size: A4; margin: 13mm 14mm 15mm; }
+@media print {
+  html:has(.rail-print), body:has(.rail-print) { height: auto; overflow: visible; background: white; }
+  body:has(.rail-print) #root, .rail-case[open], .rail-original[open], .rail-reader[open] { display: none !important; }
+  .rail-print {
+    display: block; page: railSheet; color: #141d1c; background: white; font: 10.5pt/1.33 Georgia,serif;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  .rail-sheet { padding: 0; border: 0; max-width: none; }
+  .rail-sheet h2 { font-size: 23pt; }
+  .rail-sheet h3 { font-size: 15pt; margin-top: 11pt; margin-bottom: 3pt; }
+  .rail-sheet h4 { font-size: 10pt; }
+  .rail-sheet-question { font-size: 12pt; }
+  .rail-sheet-maps figcaption { font: bold 10pt Arial,sans-serif; }
+  .rail-sheet :is(h2,h3,h4), .rail-sheet-chain strong { break-after: avoid; }
+  .rail-sheet-maps, .rail-sheet-chain, .rail-sheet-refs > section { break-inside: avoid; }
+  .rail-sheet .rail-site span { font-size: 8pt; padding: 3px 6px; }
+  .rail-sheet .rail-scale { font-size: 8pt; }
+  .rail-provenance, .rail-sheet-refs { font-size: 9pt; }
+  .rail-sheet-refs > section, .rail-sheet-chain { margin-top: 6pt; padding-top: 5pt; }
+  .rail-sheet-refs p { margin-top: 2pt; }
+  .rail-sheet-refs > p:first-of-type { break-after: avoid; }
+}

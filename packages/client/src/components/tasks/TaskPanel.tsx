@@ -12,6 +12,7 @@ import { useChronotopStore } from '../../store/useChronotopStore.js';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { toast } from '../system/toast.js';
 import { isStaticDemo } from '../../config.js';
+import { isRailModule, railTitle } from '../../content/railRegion.js';
 
 interface Task {
   id: string;
@@ -31,7 +32,7 @@ interface TaskAnswer {
   submittedAt: string;
 }
 
-export function TaskPanel({ onOpenPilot }: { onOpenPilot?: () => void } = {}) {
+export function TaskPanel({ onOpenPilot, onOpenRail }: { onOpenPilot?: () => void; onOpenRail?: () => void } = {}) {
   const moduleId = useChronotopStore(s => s.currentModuleId);
   const user = useAuthStore(s => s.user);
   const canAnswer = Boolean(user) || isStaticDemo;
@@ -127,10 +128,15 @@ export function TaskPanel({ onOpenPilot }: { onOpenPilot?: () => void } = {}) {
     );
   }
 
+  const railEntry = isRailModule(moduleId) && onOpenRail && (
+    <button type="button" onClick={onOpenRail} className="w-full rounded-md bg-verdigris-600 px-4 py-3 text-left text-sm font-semibold text-white">
+      {railTitle} · Esslingen und Ebersbach vergleichen
+    </button>
+  );
   if (tasks.length === 0) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-2 text-ink-400 p-6 text-center">
-        <p className="text-sm">Für dieses Modul sind noch keine Aufgaben angelegt.</p>
+        {railEntry || <p className="text-sm">Für dieses Modul sind noch keine Aufgaben angelegt.</p>}
       </div>
     );
   }
@@ -160,6 +166,7 @@ export function TaskPanel({ onOpenPilot }: { onOpenPilot?: () => void } = {}) {
 
       {/* Aufgaben-Liste */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
+        {railEntry}
         {moduleId === '00000000-0000-0000-0000-000000000005' && onOpenPilot && <button type="button" onClick={onOpenPilot} className="w-full rounded-md bg-burgundy-600 px-4 py-3 text-left text-sm font-semibold text-white">Burg oder Burggarten? · Vollständigen Untersuchungsgang öffnen</button>}
         {isStaticDemo ? (
           <div className="bg-verdigris-50 border border-verdigris-200 rounded-md px-3 py-2 text-xs text-verdigris-800">

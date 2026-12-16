@@ -464,8 +464,8 @@ async function seed() {
       place: 'nf-p02', time: 'nf-t01', sources: ['nf-s12', 'nf-s09', 'nf-s10', 'nf-s11'], actors: ['nf-a01', 'nf-a05'], concepts: ['nf-c01', 'nf-c02', 'nf-c05', 'nf-c06'],
     },
     {
-      id: 'nf-e02', title: 'Maschinenfabrik Esslingen: Eisenbahn erzeugt Industrie',
-      desc: 'Die Maschinenfabrik Esslingen zeigt die Rueckkopplung zwischen Infrastruktur und Industrie. Die Bahn braucht Lokomotiven, Wagen, Bruecken, Maschinen und Wartung; genau daraus entstehen Nachfrage, Facharbeit und Zulieferbeziehungen. Der Standort ist deshalb mehr als ein Fabrikpunkt: Er ist ein Indiz fuer staatliche Eisenbahnpolitik und regionale Industrialisierung.',
+      id: 'nf-e02', title: 'Maschinenfabrik Esslingen und die ersten Lokomotiven',
+      desc: '1846 wurde die Maschinenfabrik Esslingen gegründet. Im Oktober 1847 lieferte sie die ersten Lokomotiven an die württembergische Staatsbahn. Welche Rolle spielten der Bahnanschluss, staatliche Aufträge und das Geld der Gründer für den Betrieb?',
       place: 'nf-p04', time: 'nf-t02', sources: ['nf-s02', 'nf-s03', 'nf-s12'], actors: ['nf-a01', 'nf-a02', 'nf-a03', 'nf-a05'], concepts: ['nf-c02', 'nf-c03', 'nf-c05', 'nf-c07'],
       follows: 'nf-e01',
     },

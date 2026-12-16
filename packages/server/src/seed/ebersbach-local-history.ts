@@ -702,8 +702,8 @@ async function seed() {
     },
     {
       id: 'eb-e07',
-      title: '1846/47: Die Eisenbahn schneidet und verbindet Ebersbach',
-      desc: 'Die Filsbahn war kein neutraler Strich auf der Karte. Sie schnitt durch den Ort und entzog alten Fuhr- und Straßengewerben Bedeutung, verband Ebersbach aber zugleich mit Rohstoffen, Pendelwegen, Märkten und späteren Fabriken. Die präzise Trasse dient als moderne Referenz für diese langfristige Raumwirkung.',
+      title: '1846/47 – Die Filsbahn in Ebersbach',
+      desc: '1846/47 wurde die Bahn durch Ebersbach gebaut. Am 11. Oktober 1847 öffnete der Bahnhof. Für wen änderten sich Wege und Verdienstmöglichkeiten, als mehr Waren mit dem Zug fuhren?',
       place: 'eb-p35', time: 'eb-t07',
       sources: [ stationSource(25), 'eb-s03', 'eb-s05' ],
       actors: [
@@ -715,8 +715,8 @@ async function seed() {
     },
     {
       id: 'eb-e08',
-      title: '1887-1914: Industrie entsteht am Rand, nahe Fils und Bahn',
-      desc: 'Die Industrialisierung Ebersbachs zeigt eine klare Standortlogik: Fabriken siedelten besonders an der Talaue, an Wasser- und Bahnbezügen sowie an Ortsrändern. Martin & Söhne, textile Betriebe, Kauffmann, Haefele, Schuler und andere Standorte verändern Arbeit, Bevölkerung und Stadtbild.',
+      title: '1887–1914 – Textilbetriebe an der Fils',
+      desc: '1887 nahm die Spinnerei und Weberei Martin & Söhne in Ebersbach den Betrieb auf. Wo lagen die Fabriken im Verhältnis zu Ort, Fils und Bahn und was lässt sich über die Wahl ihrer Standorte sagen?',
       place: 'eb-p40', time: 'eb-t08',
       sources: [ stationSource(15), stationSource(24), stationSource(27), stationSource(33), 'eb-s03' ],
       actors: [
