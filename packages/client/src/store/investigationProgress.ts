@@ -1,57 +1,180 @@
 import { createStore } from 'zustand/vanilla';
-import { BURG_MODULE, BURG_VERSION, materials, levelLabels, type PilotLevel } from '../content/burgPilot.js';
+import { BURG_MODULE, BURG_VERSION, materials, moserScan, reviewCriteria, levelLabels, type PilotLevel } from '../content/burgPilot.js';
+import {
+  changeMap, describeMap, initialMap, marks, refs, sites,
+  type BurgMap, type MapEdit, type RefId, type Site,
+} from '../content/burgMap.js';
+
 export interface Evidence { claim: string; reference: string; status: string; limit: string }
-export interface Investigation { lastVisited?: number; step: number; hypothesis: string; evidence: Evidence[]; comparison: string; draft: string; revision: string; reason: string; transfer: string; checks: boolean[]; feedbackSeen: boolean }
-export const emptyInvestigation = (): Investigation => ({step:0,hypothesis:'',evidence:Array.from({length:3},()=>({claim:'',reference:'',status:'',limit:''})),comparison:'',draft:'',revision:'',reason:'',transfer:'',checks:[false,false,false,false,false],feedbackSeen:false});
-const PREFIX='chronotop.investigation.v1:';
-export const investigationKey = (mode:'demo'|'server', userId:string|undefined, level:PilotLevel) => PREFIX+JSON.stringify([mode,mode==='demo'?'local':userId??'anonymous',BURG_MODULE,'burg',level]);
-type StorageAccess = Pick<Storage,'length'|'key'|'getItem'|'setItem'>;
-interface State { records: Record<string,Investigation>; storageAvailable:boolean; update:(key:string, patch:Partial<Investigation>)=>void }
-function valid(value: unknown): value is Investigation {
-  if(!value || typeof value!=='object')return false;
-  const v=value as Investigation;
-  return (v.lastVisited === undefined || (Number.isFinite(v.lastVisited) && v.lastVisited >= 0)) && Number.isInteger(v.step)&&v.step>=0&&v.step<=4
-    && ['hypothesis','comparison','draft','revision','reason','transfer'].every(k=>typeof v[k as keyof Investigation]==='string')
-    && typeof v.feedbackSeen==='boolean' && Array.isArray(v.checks)&&v.checks.length===5&&v.checks.every(x=>typeof x==='boolean')
-    && Array.isArray(v.evidence)&&v.evidence.length===3&&v.evidence.every(e=>e&&['claim','reference','status','limit'].every(k=>typeof e[k as keyof Evidence]==='string'));
+
+interface WrittenWork {
+  lastVisited?: number;
+  step: number;
+  hypothesis: string;
+  evidence: Evidence[];
+  comparison: string;
+  draft: string;
+  revision: string;
+  reason: string;
+  transfer: string;
+  checks: boolean[];
+  feedbackSeen: boolean;
 }
-export function createInvestigationStore(getStorage:()=>StorageAccess) {
-  const records: Record<string,Investigation>={}; let storageAvailable=true;
-  try {const storage=getStorage(); for(let i=0;i<storage.length;i++){
-    const key=storage.key(i);if(!key?.startsWith(PREFIX))continue;
-    try {const value:unknown=JSON.parse(storage.getItem(key)??'null');if(!valid(value))throw Error('Invalid');records[key]=value;}catch{storageAvailable=false;}
-  }}catch{storageAvailable=false;}
-  const unsaved=new Set<string>();
-  return createStore<State>((set,get)=>({records,storageAvailable,update:(key,patch)=>{
-    const base=get().records[key]??emptyInvestigation();
-    let latest=base; let saved=true;
-    try {
-      const raw=getStorage().getItem(key);
-      if(raw&&!unsaved.has(key)) {
-        const stored:unknown=JSON.parse(raw);
-        if(valid(stored)) latest=stored; else saved=false;
+
+export interface Investigation extends WrittenWork {
+  activeSite: Site;
+  activeRef: RefId;
+  draftMap: BurgMap;
+  revisedMap: BurgMap | null;
+}
+
+export type InvestigationPatch = Partial<WrittenWork> & {
+  activeSite?: Site;
+  activeRef?: RefId;
+  mapEdit?: MapEdit;
+};
+
+export const emptyInvestigation = (): Investigation => ({
+  step: 0, hypothesis: '', comparison: '', draft: '', revision: '', reason: '', transfer: '',
+  evidence: Array.from({ length: 3 }, () => ({ claim: '', reference: '', status: '', limit: '' })),
+  checks: [false, false, false, false, false], feedbackSeen: false,
+  activeSite: 'church', activeRef: 'M1A', draftMap: initialMap(), revisedMap: null,
+});
+
+// Keep the existing key so 1.0 work is also found on an offline device.
+const PREFIX = 'chronotop.investigation.v1:';
+export const investigationKey = (mode: 'demo' | 'server', userId: string | undefined, level: PilotLevel) =>
+  PREFIX + JSON.stringify([mode, mode === 'demo' ? 'local' : userId ?? 'anonymous', BURG_MODULE, 'burg', level]);
+
+type StorageAccess = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem'>;
+interface State {
+  records: Record<string, Investigation>;
+  storageAvailable: boolean;
+  update: (key: string, patch: InvestigationPatch) => void;
+}
+
+const evidenceFields = ['claim', 'reference', 'status', 'limit'] as const;
+function validWriting(value: unknown): value is WrittenWork {
+  if (!value || typeof value !== 'object') return false;
+  const v = value as WrittenWork;
+  return (v.lastVisited === undefined || (Number.isFinite(v.lastVisited) && v.lastVisited >= 0))
+    && Number.isInteger(v.step) && v.step >= 0 && v.step <= 4
+    && ['hypothesis', 'comparison', 'draft', 'revision', 'reason', 'transfer'].every(k => typeof v[k as keyof WrittenWork] === 'string')
+    && typeof v.feedbackSeen === 'boolean' && Array.isArray(v.checks) && v.checks.length === 5 && v.checks.every(x => typeof x === 'boolean')
+    && Array.isArray(v.evidence) && v.evidence.length === 3 && v.evidence.every(e => e && evidenceFields.every(k => typeof e[k] === 'string'));
+}
+
+function readRecord(raw: string) {
+  const work: unknown = JSON.parse(raw);
+  if (!validWriting(work)) throw new Error('Unlesbarer Arbeitsstand');
+  const record = work as Investigation;
+  let intact = true;
+  function recover(map: BurgMap, fallback: BurgMap): BurgMap {
+    const result = { ...fallback };
+    for (const site of sites) {
+      const row = map?.[site];
+      if (!row || !marks.includes(row.mark) || typeof row.note !== 'string' || !Array.isArray(row.refs)) {
+        intact = false;
+        continue;
       }
-    } catch { saved=false; }
-    // Ein älterer Tab darf durch Navigation keine neueren Texte zurücksetzen.
-    // Auch bei Belegzeilen/Checkboxen nur tatsächlich bearbeitete Felder anwenden.
-    const value:Investigation={...latest,...patch,lastVisited:Math.max(Date.now(),latest.lastVisited??0,...Object.values(get().records).map(r=>r.lastVisited??0))+1};
-    if(patch.evidence) value.evidence=patch.evidence.map((row,i)=>Object.fromEntries(
-      (['claim','reference','status','limit'] as const).map(field=>[field,row[field]===base.evidence[i]?.[field]?(latest.evidence[i]?.[field]??row[field]):row[field]])
-    ) as unknown as Evidence);
-    if(patch.checks) value.checks=patch.checks.map((check,i)=>check===base.checks[i]?latest.checks[i]:check);
-    try{getStorage().setItem(key,JSON.stringify(value));unsaved.delete(key);}catch{saved=false;unsaved.add(key);}
-    set(s=>({records:{...s.records,[key]:value},storageAvailable:s.storageAvailable&&saved}));
-  }}));
+      const known = refs.filter(id => row.refs.includes(id));
+      if (known.length !== row.refs.length) intact = false;
+      result[site] = { mark: row.mark, note: row.note, refs: known };
+    }
+    return result;
+  }
+
+  const draftMap = record.draftMap === undefined ? initialMap() : recover(record.draftMap, initialMap());
+  let revisedMap = null;
+  if (record.revisedMap != null) {
+    if (typeof record.revisedMap === 'object' && !Array.isArray(record.revisedMap)) {
+      revisedMap = recover(record.revisedMap, draftMap);
+    } else intact = false;
+  }
+  const activeSite = sites.includes(record.activeSite) ? record.activeSite : 'church';
+  const activeRef = refs.includes(record.activeRef) ? record.activeRef : 'M1A';
+  return { intact, value: { ...work, activeSite, activeRef, draftMap, revisedMap } };
 }
-export const investigationStore=createInvestigationStore(()=>window.localStorage);
-export function exportInvestigation(v:Investigation,level:PilotLevel):string {
-  const sections=[
-    '# Burg oder Burggarten?', levelLabels[level]+' · Materialfassung '+BURG_VERSION,
-    'Arbeitsstand; Selbstprüfung ist keine fachliche Bewertung. Exportiert: '+new Date().toISOString(),
-    '## Erste Vermutung',v.hypothesis,
-    '## Belegnotizen',...v.evidence.map((e,i)=>'### Beleg '+(i+1)+'\nAussage: '+e.claim+'\n\nFundstelle: '+e.reference+'\n\nEinordnung: '+e.status+'\n\nGrenze: '+e.limit),
-    '## Abwägung',v.comparison,'## Erster Kartentext',v.draft,'## Überarbeiteter Kartentext',v.revision,
-    '## Begründung der Änderung',v.reason,'## Transfer',v.transfer,
-    '## Materialnachweise',...materials.map(m=>m.id+' – '+m.citation+'\n\n'+m.url+'\n\n'+m.status),
-  ]; return sections.join('\n\n')+'\n';
+
+export function createInvestigationStore(getStorage: () => StorageAccess) {
+  const records: Record<string, Investigation> = {};
+  let storageAvailable = true;
+  try {
+    const storage = getStorage();
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (!key?.startsWith(PREFIX)) continue;
+      try {
+        const { value, intact } = readRecord(storage.getItem(key) ?? 'null');
+        records[key] = value;
+        if (!intact) storageAvailable = false;
+      } catch { storageAvailable = false; }
+    }
+  } catch { storageAvailable = false; }
+
+  const unsaved = new Set<string>();
+  return createStore<State>((set, get) => ({
+    records, storageAvailable,
+    update(key, { mapEdit, ...patch }) {
+      const base = get().records[key] ?? emptyInvestigation();
+      let latest = base;
+      let saved = true;
+      try {
+        const raw = getStorage().getItem(key);
+        if (raw && !unsaved.has(key)) {
+          const restored = readRecord(raw);
+          latest = restored.value;
+          saved = restored.intact;
+        }
+      } catch { saved = false; }
+
+      // Merge individual edits into the most recent tab's work, not the last rendered copy.
+      const lastVisited = Math.max(Date.now(), latest.lastVisited ?? 0, ...Object.values(get().records).map(r => r.lastVisited ?? 0)) + 1;
+      const value: Investigation = { ...latest, ...patch, lastVisited };
+      if (patch.evidence) value.evidence = patch.evidence.map((row, i) => {
+        const merged = { ...latest.evidence[i] };
+        for (const field of evidenceFields) {
+          if (row[field] !== base.evidence[i][field]) merged[field] = row[field];
+        }
+        return merged;
+      });
+      if (patch.checks) value.checks = patch.checks.map((check, i) => check === base.checks[i] ? latest.checks[i] : check);
+      if (mapEdit?.phase === 'draft') value.draftMap = changeMap(latest.draftMap, mapEdit);
+      if (mapEdit?.phase === 'revision') {
+        // Copy on the first revision only. Reviewing a draft does not freeze a blank map.
+        value.revisedMap = changeMap(latest.revisedMap ?? latest.draftMap, mapEdit);
+      }
+
+      try {
+        getStorage().setItem(key, JSON.stringify(value));
+        unsaved.delete(key);
+      } catch {
+        saved = false;
+        unsaved.add(key);
+      }
+      set(s => ({ records: { ...s.records, [key]: value }, storageAvailable: s.storageAvailable && saved }));
+    },
+  }));
+}
+
+export const investigationStore = createInvestigationStore(() => window.localStorage);
+
+export function exportInvestigation(v: Investigation, level: PilotLevel): string {
+  const sections = [
+    '# Burg oder Burggarten?', levelLabels[level] + ' · Materialfassung ' + BURG_VERSION,
+    'Arbeitsstand mit Selbstprüfung · Export vom ' + new Date().toISOString(),
+    '## Erste Vermutung', v.hypothesis,
+    '## Belegnotizen', ...v.evidence.map((e, i) =>
+      '### Beleg ' + (i + 1) + '\nAussage: ' + e.claim + '\n\nFundstelle: ' + e.reference + '\n\nEinordnung: ' + e.status + '\n\nGrenze: ' + e.limit),
+    '## Abwägung', v.comparison,
+    '## Erste Karte', 'Die Vorlage setzt ein Burgzeichen bei der Veitskirche (M1 A) und lässt den Burggarten ohne Burgzeichen.',
+    describeMap(v.draftMap), '## Erster Kartentext', v.draft,
+    '## Selbstprüfung', reviewCriteria(level).map((text, i) => '- [' + (v.checks[i] ? 'x' : ' ') + '] ' + text).join('\n'),
+    '## Überarbeitete Karte', v.revisedMap ? describeMap(v.revisedMap) : 'Noch keine eigene Überarbeitung der Karte gesichert.',
+    '## Überarbeiteter Kartentext', v.revision, '## Begründung der Änderung', v.reason, '## Transfer', v.transfer,
+    '## Materialnachweise', ...materials.map(m => m.id + ' – ' + m.citation + '\n\n' + m.url + '\n\n' + m.status),
+    ...[179, 180].map(page => 'Moser, Originaldruck S. ' + page + ' · ' + moserScan(page)),
+    'Grundkarte von heute © OpenStreetMap-Mitwirkende · https://www.openstreetmap.org/copyright',
+  ];
+  return sections.join('\n\n') + '\n';
 }

@@ -214,8 +214,16 @@ npm run test:e2e  # E2E-Tests grün (lokal)
 
 ## CT03: Burg oder Burggarten?
 
-Im Ebersbach-Modul der Lernansicht öffnet **Burg-Pilot öffnen** einen vollständigen Untersuchungsgang für Sek I und Kursstufe. Beide Stufen arbeiten mit geprüften Originalauszügen, einer gekennzeichneten Zusammenfassung und einer heutigen Ortsorientierung. Belegnotizen, Abwägung, Kartentext, Selbstprüfung, Revision und Transfer sind browserlokal wiederaufnehmbar und als Markdown exportierbar. Lehrhinweise und Erwartungshorizont sind integriert.
+Im Ebersbach-Modul startet **Burg-Pilot öffnen** den Untersuchungsgang für Sek I und Kursstufe. Die Vorlage behauptet mit einem Turm einen Burgstandort. Lernende entscheiden an Veitskirche und Burggarten selbst, wie viel sich aus den Materialien ableiten lässt. Sie verknüpfen die Kartenzeichen mit Fundstellen, begründen die Ortswahl und vergleichen ihren Entwurf mit der überarbeiteten Karte.
+
+**Lokal ausprobieren** – Unter Windows nach der Installation der Abhängigkeiten `run-burg.bat` doppelklicken. Der Start verwendet die mitgelieferten Demodaten, öffnet den Fall auf Port 4177 und ändert keine Datenbank. Auf anderen Systemen mit einer POSIX-Shell geht dies im Repo so.
+
+```sh
+VITE_STATIC_DEMO=true VITE_BASE_PATH=/ npm run dev -w packages/client -- --host 127.0.0.1 --port 4177 --strictPort --open '/#/learn/00000000-0000-0000-0000-000000000005?fall=burg'
+```
+
+In einer statischen Installation öffnet `#/learn/00000000-0000-0000-0000-000000000005?fall=burg` den Fall direkt. Der Einstieg setzt die zuletzt bearbeitete Lernstufe fort. Die beiden Karten mit Kartentexten sind über **Kartenblatt** druckbar. Der Markdown-Export enthält zusätzlich Vermutung, Belegnotizen, Abwägung, Selbstprüfung und Transfer. Die Speicherung ist an Browserprofil und Webadresse gebunden.
 
 Die Seed-Daten korrigieren außerdem Quellenstatus, Datierungen, NS-Begriffe und unbelegte Akteurszuordnungen. [Quellenprüfung und Bedienung](docs/content/ct03-quellen-und-pilot.md), [Umsetzungsplan](docs/superpowers/plans/2026-10-22-ct03-content-pilot.md).
 
-Mit einer separaten Prüfdatenbank zunächst npm run pages:prepare ausführen; die Seeds ersetzen Demomodule und gehören nicht ungeprüft auf eine mit Lernantworten befüllte Datenbank. npm run test:e2e:ct03 baut die Pages-Fassung unter /chronotop/beta/ auf Port 4176 und prüft beide Stufen einschließlich CT02-Regressionen. Arbeitsstände werden nicht an Lehrkräfte gesendet; auf gemeinsam genutzten Geräten keine vertraulichen Angaben in die Demo schreiben. Reale Unterrichtserprobung bleibt gesondert.
+`npm run test:e2e:ct03` baut die Pages-Fassung mit den vorhandenen Demodaten unter `/chronotop/beta/` auf Port 4176 und prüft beide Lernstufen einschließlich CT02. Für eine Neuerzeugung der Demodaten mit `npm run pages:prepare` eine separate Prüfdatenbank verwenden. Die Seeds ersetzen Demomodule. Arbeitsstände werden nicht an Lehrkräfte gesendet. Auf gemeinsam genutzten Geräten keine vertraulichen Angaben in die Demo schreiben. Reale Unterrichtserprobung steht aus.

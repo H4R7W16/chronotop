@@ -1,0 +1,146 @@
+/* The 487 × 438 m base is centered on the midpoint of eb-p06 and eb-p03.
+   Cover and the CSS scale use the same local metres in either orientation. */
+.burg-plan {
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(322px, 28vw, 378px);
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-700);
+  background: #efece2;
+  print-color-adjust: exact;
+}
+.burg-plan > * {
+  --metre: max(calc(100cqw / 487), calc(100cqh / 438));
+}
+.burg-base {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+.burg-today, .burg-scale, .burg-north, .burg-credit {
+  position: absolute;
+  background: #fffffff2;
+  font: 600 12px/1.3 var(--font-sans);
+  border-radius: 5px;
+  padding: 5px 8px;
+  box-shadow: 0 1px 5px #3a2a1917;
+}
+.burg-today { top: 8px; left: 9px; }
+.burg-north { top: 12px; right: 12px; display: grid; justify-items: center; gap: 2px; padding: 5px 6px; }
+.burg-scale { bottom: 11px; left: 12px; text-align: center; font-size: 11px; }
+.burg-scale::after {
+  content: "";
+  display: block;
+  width: calc(50 * var(--metre));
+  height: 5px;
+  border: 1.5px solid currentColor;
+  border-top: 0;
+}
+.burg-plan .burg-credit {
+  bottom: 0; right: 0; padding: 3px 6px; border-radius: 4px 0 0;
+  color: var(--color-ink-600); font-size: 11px; font-weight: 500; text-decoration: underline;
+}
+.burg-point {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px; height: 48px;
+  border: 0; border-radius: 50%; padding: 0;
+  color: var(--color-ink-700);
+  background: transparent;
+  overflow: visible;
+  font-family: var(--font-sans);
+  text-align: center;
+  --sign: var(--color-burgundy-600);
+}
+.burg-plan .burg-point {
+  transform: translate(-50%, -50%);
+  left: calc(50% + 112.9844 * var(--metre));
+  top: calc(50% + 34.137 * var(--metre));
+}
+.burg-plan .burg-point[data-site="church"] {
+  left: calc(50% - 112.9844 * var(--metre));
+  top: calc(50% - 34.137 * var(--metre));
+}
+.burg-point[data-mark="hint"] { --sign: var(--color-verdigris-600); }
+.burg-point[data-mark="none"] { --sign: var(--color-ink-600); }
+.burg-point-symbol {
+  width: 35px; height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid white;
+  color: white;
+  background: var(--sign);
+  box-shadow: 0 1px 6px #39261350;
+}
+.burg-point-symbol svg { width: 21px; height: 21px; }
+.burg-point[data-mark="hint"] .burg-point-symbol {
+  border: 2.5px dashed var(--sign);
+  color: var(--sign);
+  background: white;
+  font: bold 24px/1 Georgia, serif;
+}
+.burg-point[data-mark="none"] .burg-point-symbol { width: 14px; height: 14px; }
+.burg-point[aria-pressed=true]::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: 50%;
+  background: #ffffffe6;
+  box-shadow: 0 0 0 2px var(--color-burgundy-600), 0 2px 6px #533a2544;
+}
+.burg-point-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 133px;
+  min-width: 100px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #fffefa;
+  border: 1px solid #6f6c6666;
+  font-size: 12px;
+  line-height: 1.2;
+  box-shadow: 0 2px 6px #48362620;
+}
+.burg-point-label strong { font-size: 14px; font-weight: 660; }
+.burg-point-label > span { color: var(--sign); font-weight: 600; }
+.burg-point-label .burg-links { color: var(--color-ink-500); font-size: 11px; font-weight: 500; }
+.burg-point[data-site="church"] .burg-point-label { bottom: calc(100% + 6px); }
+.burg-point[data-site="garden"] .burg-point-label { top: calc(100% + 6px); }
+.burg-point[aria-pressed=true] .burg-point-label, button.burg-point:is(:hover, :focus-visible) .burg-point-label {
+  border-color: var(--color-burgundy-600);
+  box-shadow: 0 0 0 1px var(--color-burgundy-600), 0 2px 6px #48362626;
+}
+.burg-point[aria-pressed=true] .burg-point-label strong { color: var(--color-burgundy-700); }
+.burg-point.burg-atlas-point {
+  position: relative; cursor: pointer; pointer-events: auto;
+  border: 2px solid white; box-shadow: 0 0 0 2px var(--sign); background: white;
+}
+.burg-atlas-point .burg-point-label { border-color: var(--sign); }
+.burg-atlas-point:focus-visible { outline: 3px solid var(--color-ink-700); outline-offset: 4px; }
+.burg-atlas-exit {
+  pointer-events: auto; min-height: 44px; padding: 8px 12px; border-radius: 7px;
+  color: var(--color-verdigris-600); background: white; font: 600 13px/1.3 var(--font-sans);
+  box-shadow: 0 1px 5px #39261333;
+}
+@container (max-width: 365px) {
+  .burg-today { top: 7px; left: 7px; font-size: 11px; }
+  .burg-point-label { min-width: 92px; max-width: 112px; padding: 5px 6px; }
+  .burg-point-label strong { font-size: 13px; }
+  .burg-plan .burg-point[data-site="church"] .burg-point-label { left: max(50%, calc(86px - 50cqw + 112.9844 * var(--metre))); }
+  .burg-plan .burg-point[data-site="garden"] .burg-point-label { left: min(50%, calc(50cqw - 38px - 112.9844 * var(--metre))); }
+  .burg-plan .burg-credit { font-size: 10px; }
+}

@@ -1,0 +1,341 @@
+@import "./burg-map.css";
+
+/* Deliberately scoped to the Ebersbach investigation, including its native dialogs. */
+.burg-pilot, .burg-print {
+  --burg-line: #dcd7cc;
+  --burg-dim: #5e5a51;
+  --burg-red: var(--color-burgundy-600);
+  --burg-teal: var(--color-verdigris-600);
+  color: var(--color-ink-700);
+  background: #f7f5ef;
+  font: 15px/1.52 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.burg-pilot {
+  position: fixed;
+  inset: 0;
+  width: 100%; max-width: none;
+  height: 100%; max-height: none;
+  padding: 0; margin: 0; border: 0;
+  overflow: hidden;
+}
+.burg-pilot[open], .burg-original[open] { display: flex; flex-direction: column; }
+.burg-pilot *, .burg-print * { box-sizing: border-box; }
+.burg-pilot :where(button, select, summary):not(:disabled) { cursor: pointer; }
+.burg-pilot :where(button, select, textarea, a, summary, input):focus-visible {
+  outline: 3px solid #09645e;
+  outline-offset: 3px;
+}
+.burg-pilot :where([tabindex="-1"]):focus { outline: none; }
+.burg-pilot button:disabled { cursor: default; opacity: .63; }
+.burg-pilot :where(h1,h2,h3,h4,p,blockquote,fieldset), .burg-sheet :where(h2,h3,h4,p) { margin: 0; }
+.burg-pilot h1, .burg-pilot h2, .burg-pilot h3, .burg-sheet :where(h2,h3) {
+  font-family: var(--font-serif); line-height: 1.12; font-weight: 650;
+}
+.burg-pilot h1 { font-size: 26px; }
+.burg-pilot h2, .burg-sheet h2 { font-size: clamp(26px, 2.45vw, 35px); letter-spacing: -.025em; }
+.burg-pilot h3, .burg-sheet h3 { font-size: 23px; }
+.burg-pilot h4, .burg-sheet h4 { font: 650 15px/1.35 var(--font-sans); }
+.burg-pilot a, .burg-sheet a { color: var(--burg-red); text-decoration: underline; text-underline-offset: 3px; }
+.burg-pilot summary {
+  display: list-item; padding: 10px 0; min-height: 44px; font-size: 14px; font-weight: 600;
+}
+.burg-icon { width: 18px; height: 18px; flex: none; }
+.burg-eyebrow { color: var(--burg-red); font: 680 11.5px/1.45 var(--font-sans); letter-spacing: .075em; text-transform: uppercase; }
+.burg-muted { color: var(--burg-dim); font-size: 13px; line-height: 1.45; }
+.burg-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
+.burg-wrap { width: min(1200px, calc(100% - 64px)); margin-inline: auto; }
+.burg-btn, .burg-pilot select, .burg-choice {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 14px; min-height: 44px; border: 1px solid #cec8bc;
+  border-radius: 8px; color: var(--color-ink-700); background: white;
+  font-size: 14px; font-weight: 590; line-height: 1.25;
+}
+.burg-pilot select { display: block; min-width: 0; max-width: 100%; }
+.burg-btn:enabled:hover, .burg-choice:enabled:hover { background: #f8f6f1; border-color: var(--burg-dim); }
+.burg-primary, .burg-choice[aria-pressed=true] { border-color: var(--burg-red); background: var(--burg-red); color: white; }
+.burg-primary:enabled:hover, .burg-choice[aria-pressed=true]:enabled:hover { background: var(--color-burgundy-700); color: white; }
+.burg-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding-block: 8px; min-height: 44px;
+  color: var(--burg-red); font-size: 14px; font-weight: 620; line-height: 1.3;
+}
+.burg-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.burg-actions, .burg-brand, .burg-top, .burg-intro, .burg-toolheading, .burg-footer > div, .burg-map-footer {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.burg-top, .burg-intro, .burg-toolheading { justify-content: space-between; }
+.burg-header, .burg-footer { flex: none; background: white; }
+.burg-header { border-bottom: 1px solid var(--burg-line); }
+.burg-top { padding-block: 13px; }
+.burg-emblem {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+  background: var(--burg-red); color: white;
+}
+.burg-emblem svg { width: 27px; height: 27px; }
+.burg-close { width: 44px; padding: 0; }
+.burg-steps { display: flex; gap: 4px; padding-bottom: 10px; }
+.burg-steps button {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 44px; border-radius: 7px; background: #f5f3ed; color: #4a4741; font-size: 14px; font-weight: 600;
+}
+.burg-steps button span:first-child {
+  display: grid; place-items: center; width: 23px; height: 23px;
+  flex: none; border: 1px solid #b5aea0; border-radius: 50%; font-size: 12px;
+}
+.burg-steps button:hover { background: #ece7da; }
+.burg-steps [aria-current=step] { background: var(--burg-red); color: white; }
+.burg-steps [aria-current=step]:hover { background: var(--color-burgundy-700); }
+.burg-steps [aria-current=step] span:first-child { border-color: white; background: white; color: var(--burg-red); }
+.burg-main { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 14px; }
+.burg-intro { padding: 21px 0 17px; }
+.burg-intro > div { flex: 1 1 420px; }
+.burg-intro p { margin: 5px 0 0; color: #514d45; }
+.burg-workbench, .burg-writing, .burg-sheet {
+  background: #fffefa; border: 1px solid var(--burg-line); border-radius: 14px;
+  box-shadow: 0 3px 14px #39261308, 0 1px 3px #39261306;
+}
+.burg-workbench { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); align-items: stretch; }
+.burg-revising { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.burg-editor, .burg-reading-column, .burg-version { min-width: 0; }
+.burg-editor, .burg-version, .burg-reference { container-type: inline-size; }
+.burg-plan { height: max(316px, calc(215px + 24cqw)); border-radius: 13px 0 0; }
+.burg-revising .burg-plan { border-radius: 0; }
+.burg-reference > div { padding: 3px 22px 18px; }
+.burg-panel-head {
+  display: flex; align-items: center; gap: 5px 10px; min-height: 58px; flex-wrap: wrap;
+  justify-content: space-between; padding: 7px 22px; border-bottom: 1px solid var(--burg-line);
+}
+.burg-panel-head .burg-link { margin-left: auto; }
+.burg-panel-head h3 { font-size: 20px; }
+.burg-reader, .burg-tools { padding: 17px 22px 18px; }
+.burg-tools { display: grid; gap: 10px; }
+.burg-toolheading h3 { font-size: 25px; }
+.burg-compare { padding: 8px 11px; font-size: 13px; }
+.burg-compare[aria-pressed=true] { background: var(--color-burgundy-50); color: var(--burg-red); border-color: var(--burg-red); }
+.burg-choices { display: flex; gap: 6px; }
+.burg-choice { flex: 1; padding-inline: 5px; }
+.burg-tools > .burg-muted { margin-top: -3px; }
+.burg-linked { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--burg-dim); }
+.burg-linked button {
+  border-radius: 5px; background: var(--color-verdigris-50); color: var(--burg-teal);
+  padding: 5px 11px; min-height: 32px; font-weight: 660; text-decoration: underline; text-underline-offset: 2px;
+}
+.burg-chip { display: inline-flex; align-items: stretch; gap: 1px; }
+.burg-chip button + button { display: inline-grid; place-items: center; width: 35px; padding: 5px; }
+.burg-chip button:hover { color: white; background: var(--burg-teal); }
+.burg-prompt { display: flex; gap: 10px; align-items: flex-start; background: #f8eeeb; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+.burg-prompt svg { color: var(--burg-red); margin-top: 2px; }
+.burg-reading-column { border-left: 1px solid var(--burg-line); background: white; border-radius: 0 13px 0 0; }
+.burg-reader { display: grid; gap: 17px; }
+.burg-reading { display: flex; flex-direction: column; min-width: 0; gap: 12px; }
+.burg-source-tabs, .burg-passages { display: flex; flex-wrap: wrap; gap: 6px; }
+.burg-source-tabs { padding: 4px; background: #f4f2eb; border-radius: 9px; gap: 2px; }
+.burg-source-tabs button, .burg-passages button {
+  flex: 1; padding: 5px; min-height: 42px; border-radius: 6px; color: #534f47;
+  font-size: 13px; font-weight: 600; line-height: 1.32;
+}
+.burg-source-tabs button[aria-pressed=true] { color: var(--burg-red); background: white; box-shadow: 0 1px 5px #34231626; }
+.burg-source-tabs button:hover, .burg-passages button:hover { color: var(--burg-red); text-decoration: underline; text-underline-offset: 3px; }
+.burg-passages button { flex: 0 1 auto; padding: 6px 12px; border: 1px solid var(--burg-line); min-height: 36px; }
+.burg-passages button[aria-pressed=true] { background: var(--color-burgundy-50); color: var(--burg-red); border-color: var(--burg-red); }
+.burg-source-note p, .burg-source-note blockquote { margin-top: 6px; }
+.burg-source-note blockquote, .burg-juxtapose blockquote { font: 19px/1.38 var(--font-serif); }
+.burg-attach { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px; font-size: 13px; color: var(--burg-dim); }
+.burg-attach button { border-color: var(--burg-teal); color: var(--burg-teal); }
+.burg-attach button[aria-pressed=true] { border-color: #7bac9c; background: var(--color-verdigris-50); }
+.burg-help { border-radius: 7px; background: #f3f6f3; font-size: 14px; padding: 0 13px; }
+.burg-help p { margin-bottom: 8px; }
+.burg-help[open] { padding-bottom: 6px; }
+.burg-reading .burg-help + .burg-help { margin-top: -6px; }
+.burg-original-links { display: flex; gap: 15px; flex-wrap: wrap; font-size: 13px; font-weight: 560; }
+.burg-original-links a { padding-block: 5px; }
+.burg-map-footer { grid-column: 1/-1; padding: 6px 22px; background: #faf8f3; border-top: 1px solid var(--burg-line); border-radius: 0 0 14px 14px; }
+.burg-map-footer strong { font-size: 14px; color: var(--burg-teal); }
+.burg-map-footer .burg-link { margin-left: auto; }
+.burg-subnote { margin-block: 12px 0; color: var(--burg-dim); font-size: 14px; }
+
+.burg-scan {
+  display: grid; width: 100%; gap: 7px; padding: 10px 12px 8px; border: 1px solid var(--burg-line);
+  border-radius: 7px; background: #f9f4e7; color: var(--burg-red); box-shadow: inset 0 0 14px #8063250d;
+}
+.burg-scan > svg { width: 100%; mix-blend-mode: multiply; }
+.burg-scan span { display: flex; align-items: center; justify-self: end; gap: 6px; font-size: 13px; font-weight: 580; }
+.burg-scan:hover { border-color: var(--burg-red); }
+.burg-original {
+  inset: 0; width: min(940px, 96%); height: min(94%, 1080px); max-width: 100%; max-height: 100%;
+  margin: auto; padding: 0; overflow: hidden; background: white; color: var(--color-ink-700); border-radius: 14px;
+}
+.burg-original::backdrop { background: #201d19b0; }
+.burg-scanbar, .burg-scanbar > div { display: flex; align-items: center; justify-content: space-between; gap: 9px; flex-wrap: wrap; }
+.burg-scanbar { padding: 10px 16px; }
+.burg-scanbar .burg-btn { padding: 8px; width: 44px; }
+.burg-scan-page { min-height: 0; flex: 1; overflow: auto; border-block: 1px solid var(--burg-line); overscroll-behavior: contain; }
+.burg-scan-page > div { position: relative; }
+.burg-scan-page img { width: 100%; height: auto; }
+.burg-scan-page span { position: absolute; outline: 3px solid #995a24; background: #ffcd401a; }
+.burg-original > p { padding: 10px 14px; }
+
+.burg-writing { padding: 22px; margin-block: 20px; }
+.burg-reading-column .burg-writing { margin: 0; background: transparent; border: 0; box-shadow: none; }
+.burg-reading-column .burg-writing:has(+ .burg-reader) { border-bottom: 1px solid var(--burg-line); border-radius: 0; gap: 8px; }
+.burg-stack { display: flex; flex-direction: column; gap: 14px; }
+.burg-stack > button { align-self: flex-start; }
+.burg-field { display: grid; gap: 5px; font-size: 14px; font-weight: 630; }
+.burg-field small { color: var(--burg-dim); font-size: 14px; font-weight: 400; }
+.burg-field textarea, .burg-field select {
+  display: block; width: 100%; min-width: 0; min-height: 44px; border: 1px solid #bab5a9;
+  border-radius: 7px; padding: 9px 11px; background: white; color: var(--color-ink-700);
+  font: 400 16px/1.45 var(--font-sans); resize: vertical;
+}
+.burg-field textarea::placeholder { color: #656158; }
+.burg-field textarea:read-only { background: #f4f2eb; }
+.burg-notes, .burg-writing-grid, .burg-juxtapose, .burg-pair {
+  display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.burg-notes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.burg-notes fieldset { display: flex; flex-direction: column; min-width: 0; gap: 12px; border: 1px solid var(--burg-line); padding: 14px; border-radius: 9px; }
+.burg-notes legend, .burg-checks legend { font-weight: 650; }
+.burg-notes .burg-link { align-self: flex-start; padding: 4px; min-height: 35px; }
+.burg-checks label { display: flex; gap: 10px; align-items: flex-start; padding-block: 8px; min-height: 44px; }
+.burg-checks input { flex: none; width: 20px; height: 20px; accent-color: var(--burg-teal); }
+.burg-writing aside.burg-help { padding: 14px; }
+.burg-writing aside.burg-help h4 { margin-bottom: 8px; }
+.burg-outstanding { display: grid; justify-items: start; padding: 14px; border-left: 3px solid var(--burg-red); background: #faf4ef; }
+.burg-outstanding button { text-align: left; }
+.burg-periods { display: grid; gap: 14px; margin-block: 16px; }
+.burg-periods h4 { margin-bottom: 5px; font-size: 13px; }
+.burg-periods > div:first-child button { border-top: 3px dashed #876942; }
+.burg-dates { display: grid; gap: 7px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.burg-dates button {
+  display: flex; flex-direction: column; text-align: left; gap: 5px; padding: 9px; background: #f3f0e9;
+  font-size: 13px; line-height: 1.35; border-top: 3px solid var(--burg-teal); border-radius: 4px;
+}
+.burg-dates button:hover { background: #ece7da; }
+.burg-dates button strong { font: 650 20px/1.15 var(--font-serif); }
+.burg-dates button small { margin-top: auto; color: var(--burg-red); font-weight: 600; }
+.burg-juxtapose { margin-block: 18px; }
+.burg-juxtapose > div { border-left: 3px solid var(--burg-line); padding: 0 14px; }
+.burg-juxtapose h4 { margin-bottom: 8px; }
+.burg-teacher { margin: 18px 0 28px; color: var(--burg-dim); }
+.burg-teacher p { padding-block: 6px; max-width: 88ch; }
+.burg-footer { border-top: 1px solid var(--burg-line); padding-block: 10px max(10px, env(safe-area-inset-bottom)); }
+.burg-footer p { max-width: 470px; font-size: 13px; color: var(--burg-dim); }
+.burg-footer [role=alert] { color: var(--burg-red); font-weight: 600; }
+.burg-footer .burg-actions { margin-left: auto; }
+.burg-footer .burg-export { gap: 4px; }
+.burg-print { display: none; }
+.burg-sheet { padding: 24px; margin-block: 24px; }
+.burg-sheet-head p:last-child { margin-block: 9px 18px; }
+.burg-pair { gap: 30px; }
+.burg-version .burg-plan { border-radius: 8px; margin-block: 14px; }
+.burg-result, .burg-caption, .burg-sheet-sources { margin-top: 14px; }
+.burg-result p, .burg-caption p, .burg-sheet-sources p { margin-top: 4px; }
+.burg-single { grid-template-columns: 1fr; max-width: 760px; margin-inline: auto; }
+.burg-sheet-sources { border-top: 1px solid var(--burg-line); padding-top: 12px; font-size: 13px; }
+.burg-sheet-sources h3 { font-size: 18px; }
+@media (pointer: coarse) {
+  .burg-linked button, .burg-passages button, .burg-source-tabs button, .burg-notes .burg-link { min-height: 44px; }
+  .burg-chip button + button { width: 44px; }
+  .burg-pilot select { font-size: 16px; }
+}
+@media (max-width: 1000px) {
+  .burg-revising .burg-panel-head { min-height: 86px; }
+  .burg-panel-head { padding-inline: 15px; }
+  .burg-wrap { width: calc(100% - 32px); }
+  .burg-workbench { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .burg-reader, .burg-tools, .burg-writing { padding: 15px; }
+  .burg-steps button { gap: 5px; font-size: 13px; }
+  .burg-source-tabs button { font-size: 12px; padding-inline: 3px; }
+  .burg-footer p { max-width: 240px; }
+  .burg-notes { gap: 9px; }
+  .burg-choices button { flex-direction: column; font-size: 13px; gap: 4px; }
+  .burg-pair { gap: 14px; }
+  .burg-sheet { padding: 15px; }
+}
+@media (max-width: 735px) {
+  .burg-revising .burg-panel-head { min-height: 0; }
+  .burg-wrap { width: calc(100% - 24px); }
+  .burg-top { padding-block: 9px; gap: 6px; }
+  .burg-top .burg-actions { gap: 6px; }
+  .burg-top .burg-btn, .burg-top select { padding-inline: 9px; }
+  .burg-emblem { width: 37px; height: 37px; border-radius: 8px; }
+  .burg-emblem svg { width: 22px; height: 22px; }
+  .burg-pilot h1 { font-size: 22px; }
+  .burg-pilot h2 { font-size: 26px; }
+  .burg-pilot h3 { font-size: 21px; }
+  .burg-intro { padding-block: 14px 10px; gap: 0; }
+  .burg-intro p { font-size: 14px; }
+  .burg-steps { padding-bottom: 7px; }
+  .burg-steps button:not([aria-current]) span:nth-child(2) { display: none; }
+  .burg-steps button[aria-current] { flex: 2 0 auto; padding-inline: 7px; }
+  .burg-workbench, .burg-notes, .burg-writing-grid, .burg-juxtapose, .burg-pair { grid-template-columns: minmax(0,1fr); }
+  .burg-plan { border-radius: 13px 13px 0 0; }
+  .burg-reading-column { border-left: 0; border-top: 1px solid var(--burg-line); border-radius: 0; }
+  .burg-map-footer { padding: 10px 15px; gap: 5px; }
+  .burg-map-footer .burg-link { margin-left: 0; }
+  .burg-side-task .burg-reading-column { order: -1; border-top: 0; border-radius: 13px 13px 0 0; }
+  .burg-side-task .burg-plan { border-radius: 0; }
+  .burg-dates { gap: 4px; }
+  .burg-dates button { padding: 6px; font-size: 12px; hyphens: auto; }
+  .burg-dates button small { font-size: 11px; }
+  .burg-footer { padding-block: 6px max(6px, env(safe-area-inset-bottom)); }
+  .burg-footer > div { gap: 5px; }
+  .burg-footer p { font-size: 12px; max-width: none; flex: 1 0 100%; }
+  .burg-footer .burg-actions { gap: 5px; }
+  .burg-footer .burg-btn { padding-inline: 10px; }
+  .burg-footer .burg-export span, .burg-footer .burg-actions span { display: none; }
+  .burg-footer .burg-export { text-transform: capitalize; }
+  .burg-footer .burg-actions .burg-btn:first-child { width: 44px; }
+  .burg-scanbar { gap: 5px; padding: 7px; }
+  .burg-scanbar h3 { font-size: 17px; }
+  .burg-version + .burg-version { border-top: 1px solid var(--burg-line); padding-top: 15px; }
+}
+@media (max-width: 580px) {
+  .burg-brand { max-width: 100%; padding-right: 50px; }
+  .burg-top .burg-actions { width: 100%; }
+  .burg-top .burg-actions .burg-btn:not(.burg-close) { flex: 1; }
+  .burg-top select { width: min(42%, 140px); }
+  .burg-top .burg-close { position: absolute; right: 12px; top: 6px; }
+  .burg-top .burg-btn { font-size: 13px; }
+  .burg-toolheading { gap: 5px; }
+  .burg-compare { padding: 6px 8px; }
+}
+@media (max-width: 380px) {
+  .burg-pilot h1 { font-size: 20px; }
+  .burg-reader, .burg-tools, .burg-sheet, .burg-writing { padding: 11px; }
+  .burg-steps button[aria-current] span:first-child { display: none; }
+  .burg-footer .burg-export { font-size: 0; gap: 0; width: 44px; }
+  .burg-choice { font-size: 12px; padding-inline: 1px; }
+  .burg-scanbar h3 { width: 100%; }
+  .burg-emblem { display: none; }
+}
+@media screen and (max-height: 560px) {
+  .burg-header .burg-top { padding-block: 3px; }
+  .burg-header .burg-steps { padding-bottom: 3px; }
+  .burg-header .burg-eyebrow, .burg-footer p:not([role=alert]) { display: none; }
+  .burg-top .burg-close { top: 3px; }
+  .burg-footer { padding-block: 3px; }
+}
+
+@page burgSheet { size: A4; margin: 12mm 13mm 13mm; }
+@media print {
+  body:has(.burg-print) { height: auto; overflow: visible; background: white; }
+  body:has(.burg-print) #root, .burg-pilot[open], .burg-original[open] { display: none !important; }
+  .burg-print { display: block; page: burgSheet; background: white; color: #191812; font: 10pt/1.32 Georgia, serif; }
+  .burg-sheet { margin: 0; padding: 0; border: 0; box-shadow: none; background: white; }
+  .burg-pair { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
+  .burg-single { grid-template-columns: 1fr; max-width: 525px; }
+  .burg-sheet h2 { font-size: 22pt; }
+  .burg-sheet h3 { font-size: 15pt; }
+  .burg-sheet h4 { font-size: 10pt; }
+  .burg-sheet .burg-muted, .burg-sheet-sources { font-size: 9pt; }
+  .burg-version .burg-plan { height: max(280px, calc(215px + 21cqw)); break-inside: avoid; margin-block: 7px; }
+  .burg-version + .burg-version { padding-top: 0; border-top: 0; }
+  .burg-version h3, .burg-sheet h4, .burg-sheet-sources h3 { break-after: avoid; }
+  .burg-result, .burg-caption, .burg-sheet-sources { break-inside: avoid; margin-top: 9px; }
+  .burg-print .burg-today { top: 5px; font-size: 10px; padding: 3px 6px; }
+  .burg-print .burg-point-label { padding: 4px 5px; font: 11px/1.25 Arial, sans-serif; }
+  .burg-print .burg-point-label strong { font-size: 12px; }
+  .burg-print .burg-sheet-sources { margin-top: 15px; }
+}

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { useModuleData } from '../../hooks/useModuleData.js';
 import { useUrlSync } from '../../hooks/useUrlSync.js';
 import { MapView } from '../map/MapView.js';
 import { TimelineView } from '../timeline/TimelineView.js';
 import { DetailPanel } from '../detail/DetailPanel.js';
-import { BurgPilot } from '../tasks/BurgPilot.js';
+import { BurgPilot, type BurgOverlay } from '../tasks/BurgPilot.js';
+import { MarkerContent, markerLabel } from '../tasks/BurgMap.js';
+import { sites } from '../../content/burgMap.js';
 import { BURG_MODULE } from '../../content/burgPilot.js';
 import { TaskPanel } from '../tasks/TaskPanel.js';
 import { WorkbenchLayout } from './WorkbenchLayout.js';
@@ -44,7 +47,52 @@ export function LearningLayout() {
   }, [i18n.language, searchQuery, selectedEvent, themeFilter, timeFilter.from, timeFilter.to]);
 
   const [pilotOpen, setPilotOpen] = useState(false);
-  useEffect(() => setPilotOpen(false), [moduleId]);
+  const [params, setParams] = useSearchParams();
+  const directEntry = params.get('fall') === 'burg';
+  const [preview, setPreview] = useState<(BurgOverlay & { selection: number }) | null>(null);
+  const places = useChronotopStore(s => s.places);
+  const showPreview = moduleId === BURG_MODULE && preview?.selection === selectionRevision && selectedEventId === 'eb-e02';
+  useEffect(() => {
+    setPilotOpen(false);
+    setPreview(null);
+  }, [moduleId]);
+
+  function closePilot(toMap = false) {
+    setPilotOpen(false);
+    if (!directEntry) return;
+    const next = new URLSearchParams(params);
+    next.delete('fall');
+    if (toMap) {
+      next.set('event', 'eb-e02');
+      next.delete('from');
+      next.delete('to');
+    }
+    setParams(next, { replace: true });
+  }
+  function openPilot() {
+    setPreview(null);
+    setPilotOpen(true);
+  }
+  const notes = useMemo(() => {
+    if (!showPreview || !preview) return;
+    return sites.flatMap(site => {
+      const place = places.find(p => p.id === (site === 'church' ? 'eb-p06' : 'eb-p03'));
+      if (!place) return [];
+      const decision = preview.map[site];
+      return [{
+        id: place.id, lat: place.lat, lng: place.lng,
+        content: <button type="button" className="burg-point burg-atlas-point" data-site={site} data-mark={decision.mark}
+          aria-label={'Meine Karte · ' + markerLabel(site, decision) + ' · bearbeiten'}
+          onClick={event => {
+            event.stopPropagation();
+            preview.select(site);
+            openPilot();
+          }}>
+          <MarkerContent site={site} decision={decision} />
+        </button>,
+      }];
+    });
+  }, [preview, showPreview, places]);
   const [contextOpen, setContextOpen] = useState(false);
   const [contextTab, setContextTab] = useState<ContextTab>('details');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -70,7 +118,7 @@ export function LearningLayout() {
     setContextOpen(false);
   };
 
-  const showContext = !fullscreen && contextOpen && (contextTab === 'tasks' || !!selectedEventId);
+  const showContext = !showPreview && !fullscreen && contextOpen && (contextTab === 'tasks' || !!selectedEventId);
   const inspectorLabel = contextTab === 'tasks'
     ? 'Aufgaben'
     : contextTab === 'sources'
@@ -81,15 +129,17 @@ export function LearningLayout() {
 
   return (
     <>
-    {pilotOpen && moduleId === BURG_MODULE && <BurgPilot onClose={() => setPilotOpen(false)} onMap={() => {
+    {(pilotOpen || directEntry) && moduleId === BURG_MODULE && <BurgPilot onClose={() => closePilot()} onMap={overlay => {
       const store = useChronotopStore.getState();
       store.setTimeFilter({}); store.setThemeFilter([]); store.setSearchQuery(''); store.setAnalysisFocus(null);
       store.setMapLayerVisibility({ markers: true, shapes: true }); store.selectEvent('eb-e02', { origin: 'programmatic' }); store.resumeMapFollow(); store.requestMapFocus();
-      setPilotOpen(false);
+      setFilterOpen(false);
+      setPreview({ ...overlay, selection: useChronotopStore.getState().selectionRevision });
+      closePilot(true);
     }} />}
     <WorkbenchLayout
       storageKey={`learn:${moduleId ?? 'module'}`}
-      map={<MapView />}
+      map={<MapView notes={notes} />}
       timeline={(mode: TimelineDockMode) => (
         <TimelineView
           density={mode === 'mini' ? 'mini' : 'full'}
@@ -105,7 +155,7 @@ export function LearningLayout() {
 
         <button
           type="button"
-          onClick={() => setFilterOpen(current => !current)}
+          onClick={() => { setPreview(null); setFilterOpen(current => !current); }}
           aria-expanded={filterOpen}
           className={`pointer-events-auto inline-flex min-h-[42px] items-center gap-2 rounded-md border px-3 text-sm font-semibold shadow-xl backdrop-blur-md transition-colors ${
             filterOpen || activeFilterCount > 0
@@ -132,7 +182,10 @@ export function LearningLayout() {
             </span>
           )}
         </button>
-        {moduleId === BURG_MODULE && !filterOpen && <button type="button" onClick={() => setPilotOpen(true)} className="pointer-events-auto min-h-[44px] rounded-md bg-burgundy-600 px-4 py-2 text-sm font-semibold text-white shadow-xl">Burg-Pilot öffnen</button>}
+        {moduleId === BURG_MODULE && !filterOpen && <button type="button" onClick={openPilot} className="pointer-events-auto min-h-[44px] rounded-md bg-burgundy-600 px-4 py-2 text-sm font-semibold text-white shadow-xl">Burg-Pilot öffnen</button>}
+        {showPreview && <button type="button" className="burg-atlas-exit" onClick={() => setPreview(null)}>
+          {preview?.revised ? 'Überarbeitete Karte' : 'Erste Karte'} ausblenden ×
+        </button>}
       </div>
       )}
       sidePanelVisible={filterOpen}
@@ -170,7 +223,7 @@ export function LearningLayout() {
 
           <div className="min-h-0 flex-1 overflow-hidden">
             {contextTab === 'tasks'
-              ? <TaskPanel onOpenPilot={() => setPilotOpen(true)} />
+              ? <TaskPanel onOpenPilot={openPilot} />
               : <DetailPanel preferredTab={contextTab === 'sources' ? 'sources' : 'overview'} showInlineClose={false} />
             }
           </div>

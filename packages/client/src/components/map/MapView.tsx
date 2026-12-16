@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import maplibregl from 'maplibre-gl';
 import {
   MAP_STYLES, DEFAULT_STYLE_ID, DEFAULT_CENTER, DEFAULT_ZOOM,
@@ -26,7 +27,15 @@ import i18n from '../../i18n/index.js';
 import { localized } from '@chronotop/shared';
 import type { Event as ChronotopEvent, Place, PlaceGeometry } from '@chronotop/shared';
 
+export interface MapNote {
+  id: string;
+  lng: number;
+  lat: number;
+  content: ReactNode;
+}
+
 interface MapViewProps {
+  notes?: MapNote[];
   onMapClick?: (lngLat: { lng: number; lat: number }) => void;
   drawMode?: 'polygon' | 'movement' | null;
   drawPoints?: number[][];
@@ -87,7 +96,20 @@ const INTERACTIVE_LAYER_PRIORITY = [
 type MovementNodeRole = 'start' | 'stop' | 'end';
 type MovementNodeLabel = { index: number; label: string; role: MovementNodeRole };
 
-export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapViewProps) {
+function NoteMarker({ map, note }: { map: maplibregl.Map; note: MapNote }) {
+  const [host] = useState(() => {
+    const node = document.createElement('div');
+    node.setAttribute('role', 'presentation');
+    return node;
+  });
+  useEffect(() => {
+    const marker = new maplibregl.Marker({ element: host }).setLngLat([note.lng, note.lat]).addTo(map);
+    return () => { marker.remove(); };
+  }, [map, note.lng, note.lat, host]);
+  return createPortal(note.content, host);
+}
+
+export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const mapLoadedRef = useRef(false);
@@ -592,6 +614,18 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
     if (!event?.place) return;
     handledFocusRequestRef.current = mapFocusRequest;
 
+    // Keep an investigation's related places in view, even when the atlas
+    // event itself is only attached to one of them.
+    if (notes?.length) {
+      const bounds = new maplibregl.LngLatBounds();
+      notes.forEach(note => bounds.extend([note.lng, note.lat]));
+      const padding = overlayAwareRevealPadding(map, { top: 220, right: 105, bottom: 215, left: 105 });
+      runProgrammaticCamera(map, () => {
+        map.fitBounds(bounds, { padding, maxZoom: 16.75, duration: 0 });
+      });
+      return;
+    }
+
     const selectedMovements = movements
       .filter(m => m.eventId === selectedEventId)
       .filter(m => !/(krankenmord|euthanasie|grafeneck|hadamar)/i.test(`${m.name ?? ''} ${m.description ?? ''}`));
@@ -607,7 +641,7 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
     });
   // Selection should move the camera only by origin-aware rules; filtering or layer toggles should not yank the view away.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedEventId, selectionRevision, selectionOrigin, mapFollowMode, mapFocusRequest, events, movements, styleVersion]);
+  }, [selectedEventId, selectionRevision, selectionOrigin, mapFollowMode, mapFocusRequest, events, movements, styleVersion, notes]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -729,6 +763,7 @@ export function MapView({ onMapClick, drawMode, drawPoints, onDrawClick }: MapVi
   return (
     <div className="chronotop-map-stage relative h-full w-full">
       <div ref={containerRef} className="w-full h-full" />
+      {mapRef.current && notes?.map(note => <NoteMarker key={note.id} map={mapRef.current!} note={note} />)}
       {basemapStatus !== 'ready' && (
         <div role="status" style={{ bottom: `calc(var(--chronotop-map-scale-bottom, 5rem) + 2rem)` }} className="absolute left-3 right-3 z-50 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 shadow sm:right-auto sm:max-w-sm">
           <p>{basemapStatus === 'fallback'

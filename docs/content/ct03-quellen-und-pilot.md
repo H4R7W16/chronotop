@@ -1,18 +1,32 @@
 # CT03 – Quellenprüfung und Burg-Pilot
 
-Stand: 22.10.2026. Pilotfassung 1.0. Inhaltliche Grundlage: bestätigtes Vertiefungskonzept vom 22.10.2026. Die Anwendung führt Sek I und Kursstufe durch Vermutung, Belegprüfung, Abwägung, Kartentext und begründete Revision/Transfer. Lehrhinweise, Erwartungshorizont und Vergleichsvorschläge stehen im Pilot. Die Zeitangaben sind Planungsansätze; reale Unterrichtserprobung steht aus.
+Pilotfassung 2.0 vom 16.12.2026 auf Grundlage des Vertiefungskonzepts vom 22.10.2026. Die Untersuchung beginnt mit einer überprüfbaren Behauptung in Form eines Kartenzeichens. Am Ende stehen zwei eigene, begründete Kartenfassungen. Der Pilot enthält Lehrhinweise, einen Erwartungshorizont und Vergleichsvorschläge. Zeitbedarf und Lernwirkung müssen im Unterricht überprüft werden.
 
 ## Einstieg und Sicherung
-Im Ebersbach-Modul der Lernansicht „Burg-Pilot öffnen“ wählen. Alternativ im Aufgabenbereich „Vollständigen Untersuchungsgang öffnen“. Lernstufe oben wählen. Die Originaltexte und Materialnachweise bleiben in jedem Schritt nachschlagbar. Der Kartensprung setzt Filter zurück und öffnet das Burg-Ereignis; zurück geht es über den Pilotknopf.
+Im Ebersbach-Modul der Lernansicht „Burg-Pilot öffnen“ wählen. Alternativ im Aufgabenbereich „Vollständigen Untersuchungsgang öffnen“. Unter Windows startet `run-burg.bat` die lokale statische Demo direkt im Fall. Für einen direkten Link an die Basisadresse der Anwendung `#/learn/00000000-0000-0000-0000-000000000005?fall=burg` anhängen.
 
-Beide Stufen haben getrennte lokale Arbeitsstände; im Serverbetrieb zusätzlich nach Benutzer getrennt. Die zuletzt bearbeitete Stufe wird wieder geöffnet. Browserdaten sind gerätegebunden. Der Export enthält Vermutung, Belege mit Grenzen, Abwägung, ersten und revidierten Text, Änderungsbegründung, Transfer und Materialnachweise. Keine automatische fachliche Bewertung und keine Abgabe an eine Lehrkraft. Bestehende Aufgabenentwürfe nutzen unverändert ihren eigenen Speicher.
+1. **Vermutung.** Beide Orte anwählen. Was behauptet ein Turm an der Veitskirche? Für jeden Ort „Burg“, „Hinweis“ oder „Kein Zeichen“ wählen. Beim Weglassen bleibt der heutige Ort erkennbar. „Vorlage ansehen“ zeigt die unveränderte Ausgangskarte.
+2. **Belege.** Originaldruck öffnen, Abschnitte lesen, eine oder mehrere Fundstellen mit dem gewählten Ort verbinden. Für jeden Ort eine Begründung und für jedes Material eine Belegnotiz mit Aussagegrenze festhalten. Die Zuordnung ist unabhängig von der freien Notiz. Ein Beleg kann auch gegen ein Zeichen sprechen.
+3. **Abwägen.** Die Jahreszahlen führen zu den jeweiligen Textstellen. Ältere Dokumente in Mosers Wiedergabe von selbst einsehbaren Darstellungen unterscheiden. Berichten die Texte unabhängig voneinander? Was lässt sich aus einem fehlenden Nachweis schließen?
+4. **Kartentext.** Die erste Karte erklären. Fundstellen angeben, die Sicherheit der Aussagen und die Grenzen der Karte erläutern. Die Kursstufe prüft zusätzlich Abhängigkeiten, Gegenargumente und weiteren Forschungsbedarf.
+5. **Überarbeiten.** In den Schritten 1 bis 4 bleibt der erste Entwurf bearbeitbar. Die erste Kartenänderung in Schritt 5 erzeugt eine getrennte zweite Fassung. „Karte so übernehmen“ sichert eine bewusst unveränderte Karte. Die erste Vermutung und beide Karten vergleichen, die Entscheidung erklären und am Beispiel „Römerweg“ übertragen.
+
+„Ortsbezüge auf der Karte ansehen“ setzt die Filter zurück und zeigt die beiden eigenen Zeichen vorübergehend auf der großen Chronotop-Karte. Ein Klick auf einen der beiden Marker öffnet die Untersuchung an diesem Ort. Die historischen Ereignisdaten bleiben unverändert.
+
+**Sicherung.** „Kartenblatt“ zeigt die Karten, Ortsbegründungen, Kartentexte und Materialnachweise zum Ausdrucken oder Speichern als PDF. Der Markdown-Export dokumentiert darüber hinaus Vermutung, Belegnotizen mit Grenzen, Abwägung, Selbstprüfung und Transfer. Die Rückfragen beziehen sich auf gewählte Zeichen, Fundstellen und Lernstufe. Freitexte werden weder automatisch bewertet noch abgegeben.
+
+Die zuletzt bearbeitete Lernstufe öffnet sich wieder. Beide Stufen haben getrennte Arbeitsstände je Browserprofil und Ursprung, im Serverbetrieb zusätzlich je Benutzer. Bestehende 1.0-Texte und Belegnotizen bleiben beim Öffnen erhalten. Die Vorlage ergänzt die fehlenden Kartenfelder. Bei eingeschränktem Browserspeicher vor dem Schließen exportieren. Die regulären Aufgabenentwürfe behalten ihren eigenen Speicher.
 
 ## Materialprüfung
 | Material | Gelesen/geprüft | Auswahl und Grenze |
 | --- | --- | --- |
 | M1: Moser, Oberamtsbeschreibung Göppingen 1844 | Wikisource-Kapitel B 10; Originalscans S. 179 und 180 visuell abgeglichen | A: Bericht von 1535 in Mosers Wiedergabe; B: Vermutung mit Lagerbuchbezügen 1477/1700. Zwei getrennte, vollständig wiedergegebene Sätze. Dazwischen ausgelassene Diskussion über Ebersberg wird im Kontext erläutert. Die älteren Dokumente selbst liegen nicht vor. |
 | M2: Stadt Ebersbach, Geschichtspfad, PDF-Fassung 2024 | Vollständige relevante PDF-Seiten: S. 4, 12, 13; S. 12/13 visuell geprüft; Impressum S. 56 | Kurze eigene Zusammenfassung, kein fingiertes Zitat. Originalfotos und PDF-Seiten werden nicht ausgeliefert. Direkte Abhängigkeit von Moser nicht nachgewiesen; keine zwei unabhängigen Belege behauptet. |
-| M3: heutige Ortsorientierung | Vorhandene Stationspunkte Burggarten (9.523845/48.715092) und Veitskirche (9.520765/48.715706); Lagebeziehung gegen Stadtplan/Stationskontext geprüft | Eigenes Schema mit Nordrichtung, ausdrücklich nicht maßstäblich und ohne historische Grenzen. Ein heutiger Punkt belegt keinen mittelalterlichen Bau. |
+| M3: heutige Ortsorientierung | Vorhandene Stationspunkte Burggarten (9.523845/48.715092) und Veitskirche (9.520765/48.715706). Lagebeziehung gegen Stadtplan und Stationskontext geprüft. | Genordete Grundkarte mit Maßstabsleiste und zwei heutigen Bezugspunkten. Ein heutiger Punkt belegt keinen mittelalterlichen Bau. |
+
+Die unveränderten gemeinfreien Scans [S. 179](https://commons.wikimedia.org/wiki/File:OAG%C3%B6ppingen_179.png) und [S. 180](https://commons.wikimedia.org/wiki/File:OAG%C3%B6ppingen_180.png) und die Grundkarte liegen unter `packages/client/public/burg/`. Ein Rahmen kennzeichnet die jeweilige Lesestelle auf der vollständigen Seite. Die Stadtbroschüre ist als externe Quelle verlinkt, ihre Aussagen sind im Pilot zusammengefasst.
+
+Die lokale Grundkarte zeigt einen Ausschnitt von 487 × 438 m um 9.522305° Ost und 48.715399° Nord in lokal skalierten Mercator-Koordinaten. Auswahl und Gestaltung durch Chronotop, Geodaten © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), ODbL 1.0. Der Kartenmaßstab und die Symbole folgen demselben Ausschnitt. Die zwei Stationspunkte geben keine mittelalterlichen Grenzen oder Bauflächen vor.
 
 Originalzugänge:
 - [Moser, Kapitel B 10](https://de.wikisource.org/wiki/Beschreibung_des_Oberamts_G%C3%B6ppingen/Kapitel_B_10), [Scan S. 179](https://de.wikisource.org/wiki/Seite:OAG%C3%B6ppingen_179.png), [Scan S. 180](https://de.wikisource.org/wiki/Seite:OAG%C3%B6ppingen_180.png).
@@ -44,12 +58,12 @@ Weitere geprüfte Zugänge:
 Die Prüfung betrifft den Materialkern und die korrigierten Aussagen, keine vollständige Neuedition sämtlicher Bestandsquellen. Zugriffssperren des Recherchewerkzeugs bei LEO-BW und einzelnen Scans wurden durch direkten Abruf derselben öffentlichen Originalseiten aufgelöst. Der Nachweis von 1535, die Lagerbücher sowie archäologische Primärdokumentationen bleiben als weiterführende Recherche offen und werden nicht als selbst gelesen ausgegeben.
 
 ## Reproduzierbare technische Prüfung
-- Separaten DB_PATH setzen; npm run pages:prepare erzeugt korrigierte Daten. Achtung: Bestandsseeds ersetzen die jeweiligen Demomodule; keine befüllte Nutzungsdatenbank für diesen Prüflauf verwenden.
+- Die mitgelieferten Demodaten reichen für den Test. Nur zur Neuerzeugung der Daten mit `npm run pages:prepare` einen separaten DB_PATH setzen. Die Seeds ersetzen die jeweiligen Demomodule.
 - npm test: Backend- und Clienttests.
 - npm run build: regulärer Clientbuild.
 - npm run test:e2e:ct03: baut Pages mit /chronotop/beta/ und prüft CT02 plus CT03 auf Port 4176. Externe Kartendienste im automatisierten Test kontrolliert ersetzt bzw. gesperrt; kein Nachweis realer Kartenversorgung dadurch.
 - CT03_TEST_OUTPUT optional für Prüfbelege, PLAYWRIGHT_BROWSERS_PATH ggf. auf lokalen Browsercache setzen. CT03_REUSE_SERVER nur für ausdrücklich bereits aktuell gebauten Preview.
-- Separater visueller Browserdurchgang und Live-Kartenprüfung ergänzen die Tests; Ergebnisse werden im Abschlussbericht festgehalten.
+- `e2e-ct03/burg-map.spec.ts` prüft unter anderem die zwei getrennten Karten, den Quellenzugriff ohne externe Dienste, die Rückkehr über die große Karte, kleine Ansichten, Tastatur und zwei A4-Druckfälle.
 
 ## Ergänzungen aus dem Abschlussreview
 - PDF-Datierung geprüft: Erstellung 12.04.2024, Änderung 16.04.2024 laut Dateimetadaten; das Impressum selbst nennt kein Jahr.

@@ -2,6 +2,99 @@ import { describe, it, expect } from 'vitest';
 import { createInvestigationStore, investigationKey, emptyInvestigation, exportInvestigation } from './investigationProgress.js';
 const memory = () => { const data = new Map<string,string>(); return { get length(){return data.size;}, key: (i:number)=>[...data.keys()][i]??null, getItem:(k:string)=>data.get(k)??null, setItem:(k:string,v:string)=>{data.set(k,v);} }; };
 describe('Untersuchungsstand', () => {
+  it('exportiert die tatsächliche Selbstprüfung der gewählten Lernstufe', () => {
+    const work = { ...emptyInvestigation(), checks: [true, false, false, true, true] };
+    const basic = exportInvestigation(work, 'sek1');
+    const advanced = exportInvestigation(work, 'kurs');
+    expect(basic).toContain('## Selbstprüfung');
+    expect(basic).toContain('- [x] Ich beantworte');
+    expect(basic).toContain('- [ ] Ich nenne');
+    expect(basic).not.toContain('Ich prüfe die Unabhängigkeit');
+    expect(advanced).toContain('- [x] Ich prüfe die Unabhängigkeit');
+    expect(advanced).toContain('https://commons.wikimedia.org/wiki/File:OAG%C3%B6ppingen_180.png');
+  });
+  it('trennt Zeichen, Notizen und Fundstellen beim Überarbeiten an beiden Orten', () => {
+    const storage = memory();
+    const key = investigationKey('demo', undefined, 'kurs');
+    const { update } = createInvestigationStore(() => storage).getState();
+    update(key, { mapEdit: { phase: 'draft', site: 'garden', mark: 'hint', note: 'Ein Flurname.' } });
+    update(key, { mapEdit: { phase: 'draft', site: 'garden', ref: 'M2B', attach: true } });
+    update(key, { mapEdit: { phase: 'revision', site: 'church', mark: 'hint', note: 'Eine Überlieferung.' } });
+    update(key, { mapEdit: { phase: 'revision', site: 'garden', ref: 'M2B', attach: false } });
+    update(key, { mapEdit: { phase: 'revision', site: 'garden', mark: 'none' } });
+    update(key, { mapEdit: { phase: 'draft', site: 'church', note: 'Erste Fassung' } });
+    const value = createInvestigationStore(() => storage).getState().records[key];
+    expect(value.draftMap).toEqual({
+      church: { mark: 'castle', refs: ['M1A'], note: 'Erste Fassung' },
+      garden: { mark: 'hint', refs: ['M2B'], note: 'Ein Flurname.' },
+    });
+    expect(value.revisedMap).toEqual({
+      church: { mark: 'hint', refs: ['M1A'], note: 'Eine Überlieferung.' },
+      garden: { mark: 'none', refs: [], note: 'Ein Flurname.' },
+    });
+    const result = exportInvestigation(value, 'kurs');
+    for (const text of ['Erste Karte', 'Überarbeitete Karte', 'Veitskirche', 'Burggarten', 'Hinweis',
+      'M1 A', 'S. 179', 'M2 B', 'S. 4 und 12', 'Eine Überlieferung.', 'Ein Flurname.', 'OpenStreetMap']) {
+      expect(result).toContain(text);
+    }
+    expect(result).not.toContain('mapEdit');
+  });
+  it('setzt in zwei Tabs nur die tatsächlich bearbeitete Fundstelle und vererbt keine veralteten Zeichen', () => {
+    const storage = memory();
+    const key = investigationKey('demo', undefined, 'kurs');
+    const a = createInvestigationStore(() => storage).getState();
+    const b = createInvestigationStore(() => storage).getState();
+    a.update(key, { mapEdit: { phase: 'draft', site: 'church', mark: 'hint', ref: 'M2A', attach: true } });
+    b.update(key, { mapEdit: { phase: 'draft', site: 'church', ref: 'M1A', attach: false } });
+    a.update(key, { mapEdit: { phase: 'draft', site: 'church', ref: 'M2A', attach: true } });
+    b.update(key, { mapEdit: { phase: 'revision', site: 'garden', note: 'Noch offen' } });
+    a.update(key, { step: 4 });
+    const value = createInvestigationStore(() => storage).getState().records[key];
+    expect(value.revisedMap?.church).toEqual({ mark: 'hint', refs: ['M2A'], note: '' });
+    expect(value.revisedMap?.garden.note).toBe('Noch offen');
+    expect(value.draftMap.garden.note).toBe('');
+    expect(JSON.parse(storage.getItem(key)!)).not.toHaveProperty('mapEdit');
+  });
+  it('rettet Texte und die intakte Ortsentscheidung bei beschädigten Kartendaten', () => {
+    const storage = memory();
+    const key = investigationKey('demo', undefined, 'kurs');
+    storage.setItem(key, JSON.stringify({
+      ...emptyInvestigation(), draft: 'Karte mit Fehler', activeSite: 'unknown',
+      draftMap: { church: { mark: 'hint', refs: ['M1A', 'falsch', 'M1A'], note: 'Überliefert' }, garden: null },
+      revisedMap: 'invalid',
+    }));
+    const { records, storageAvailable } = createInvestigationStore(() => storage).getState();
+    expect(records[key].draft).toBe('Karte mit Fehler');
+    expect(records[key].draftMap.church).toEqual({ mark: 'hint', refs: ['M1A'], note: 'Überliefert' });
+    expect(records[key].draftMap.garden.mark).toBe('none');
+    expect(records[key].activeSite).toBe('church');
+    expect(records[key].revisedMap).toBeNull();
+    expect(storageAvailable).toBe(false);
+  });
+  it('öffnet eine echte 1.0-Arbeit mit Kartenentwurf, ohne die Texte umzuschreiben', () => {
+    const storage = memory();
+    const key = investigationKey('demo', undefined, 'sek1');
+    const original = JSON.stringify({
+      step: 4, hypothesis: 'Erster Gedanke', draft: 'Meine erste Erklärung',
+      revision: 'Zweite Fassung', reason: 'Wegen M2', transfer: '', comparison: '',
+      evidence: [1, 2, 3].map(n => ({ claim: 'Aussage ' + n, reference: '', status: '', limit: '' })),
+      checks: [true, false, false, false, false], feedbackSeen: false,
+    });
+    storage.setItem(key, original);
+    const state = createInvestigationStore(() => storage).getState();
+    expect(state.storageAvailable).toBe(true);
+    expect(state.records[key]).toMatchObject({
+      revision: 'Zweite Fassung', step: 4, activeSite: 'church',
+      draftMap: { church: { mark: 'castle', refs: ['M1A'] }, garden: { mark: 'none', refs: [] } },
+      revisedMap: null,
+    });
+    expect(storage.getItem(key)).toBe(original);
+    state.update(key, { activeSite: 'garden' });
+    const saved = createInvestigationStore(() => storage).getState().records[key];
+    expect(saved.evidence[1].claim).toBe('Aussage 2');
+    expect(saved.draft).toBe('Meine erste Erklärung');
+    expect(saved.activeSite).toBe('garden');
+  });
   it('ein alter Tab darf mit Navigation keine neueren Texte oder Belege überschreiben',()=>{
     const storage=memory(); const a=createInvestigationStore(()=>storage); const b=createInvestigationStore(()=>storage);
     const key=investigationKey('demo',undefined,'sek1');
