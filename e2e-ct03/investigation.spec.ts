@@ -61,7 +61,7 @@ test('Speicherfehler bleibt sichtbar und Export rettet den Sitzungsentwurf',asyn
  await localOnly(page);await page.goto(entry);await open(page);
  await page.getByRole('textbox',{name:'Meine erste Vermutung',exact:true}).fill('Nur in der Sitzung');
  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Browserspeicher');
- await page.getByRole('button',{name:'Zur Karte / schließen',exact:true}).click();await open(page);
+ await page.getByRole('button',{name:'Zur Hauptkarte',exact:true}).click();await open(page);
  await expect(page.getByRole('textbox',{name:'Meine erste Vermutung',exact:true})).toHaveValue('Nur in der Sitzung');
  const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Arbeitsstand exportieren',exact:true}).click();
  const output=await readFile((await (await pending).path())!,'utf8');expect(output).toContain('Nur in der Sitzung');
@@ -75,7 +75,9 @@ test('älterer zweiter Tab erhält Text nach bloßer Navigation; Kartensteuerung
   const x=boxes[a]!,y=boxes[b]!;expect(x.x<y.x+y.width&&x.x+x.width>y.x&&x.y<y.y+y.height&&x.y+x.height>y.y).toBe(false);
  }
  await page.getByRole('button',{name:'Filter',exact:true}).click();
- await expect(page.getByRole('button',{name:'Burg-Pilot öffnen',exact:true})).toHaveCount(0);
+ await expect(page.locator('[data-chronotop-filter-sheet]')).toBeVisible();
+ await controls[0].click({trial:true});
+ await controls[2].click({trial:true});
  await page.getByRole('button',{name:'Filter',exact:true}).click();
  await open(page);const other=await page.context().newPage();await localOnly(other);await other.goto(entry);await open(other);
  await step(page,4);await page.getByRole('textbox',{name:'Mein erster Kartentext',exact:true}).fill('Neuer Text aus dem ersten Tab');

@@ -1,3 +1,4 @@
+import { AtlasIcon } from '../layout/AtlasIcon.js';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from 'zustand';
@@ -155,7 +156,9 @@ export function BurgPilot({ onClose, onMap }: { onClose: () => void; onMap: (ove
               <button type="button" className="burg-btn" aria-label="Kartenblatt ansehen" onClick={() => setSheet(true)}>
                 <Icon name="page" /> Kartenblatt
               </button>
-              <button type="button" className="burg-btn burg-close" aria-label="Zur Karte / schließen" title="Zur Karte / schließen" onClick={onClose}><Icon name="close" /></button>
+              <button type="button" className="burg-btn burg-close" onClick={onClose}>
+                <AtlasIcon name="map" size={18}/><span>Zur Hauptkarte</span>
+              </button>
             </>}
           </div>
         </div>

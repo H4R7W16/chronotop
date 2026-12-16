@@ -1,23 +1,22 @@
-import { formatYear } from '../../lib/timelineUtils.js';
+import { getTimelineConfig } from '../../lib/timelineConfig.js';
+import { isPointPlace, useVisibleAtlas } from '../../hooks/useVisibleAtlas.js';
+import { dateToYear, formatYear } from '../../lib/timelineUtils.js';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { localized, type Place } from '@chronotop/shared';
-import { eventMatchesSearch, dateToYear, isEventInTimeRange, isPlaceValidInRange } from '../../lib/timelineUtils.js';
 import {
   buildThemeOptions,
-  eventMatchesTheme,
-  movementMatchesTheme,
-  placeMatchesTheme,
   type ThemeFilterId,
   type ThemeOption,
 } from '../../lib/themeFilters.js';
 import { useChronotopStore } from '../../store/useChronotopStore.js';
 
-const TIME_PRESETS: Array<{ label: string; from?: string; to?: string }> = [
+interface TimePreset { label: string; range?: string; from?: string; to?: string }
+
+const TIME_PRESETS: TimePreset[] = [
   { label: 'Alle' },
   { label: 'bis 1800', to: '1800' },
-  { label: '1800-1914', from: '1800-01-01', to: '1914' },
-  { label: '1914-45', from: '1914-01-01', to: '1945' },
+  { label: '1800–1914', from: '1800-01-01', to: '1914' },
+  { label: '1914–1945', from: '1914-01-01', to: '1945' },
   { label: 'ab 1945', from: '1945-01-01' },
 ];
 
@@ -51,7 +50,18 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
     () => buildThemeOptions(events, places, movements, concepts, lang),
     [concepts, events, lang, movements, places],
   );
-  const eventById = useMemo(() => new Map(events.map(event => [event.id, event])), [events]);
+  const { visibleEvents, visiblePlaces, visibleMovements } = useVisibleAtlas();
+  const pointCount = visiblePlaces.filter(isPointPlace).length;
+  const phases = getTimelineConfig(currentModule?.id, 0, 0).phases;
+  const presets: TimePreset[] = phases.length ? [
+    { label: 'Alle Zeiten' },
+    ...phases.map(phase => ({
+      label: phase.label,
+      range: formatYear(phase.startYear) + '–' + formatYear(phase.endYear),
+      from: String(Math.floor(phase.startYear)),
+      to: String(Math.floor(phase.endYear)),
+    })),
+  ] : TIME_PRESETS;
   const activeThemeCount = themeFilter.length;
   const activeTimeCount = timeFilter.from || timeFilter.to ? 1 : 0;
   const activeSearchCount = searchQuery.trim() ? 1 : 0;
@@ -66,27 +76,13 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
   }, [setThemeFilter, themeOptions]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || embedded) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closePanel();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open]);
-
-  const visibleEvents = events.filter(event =>
-    isEventInTimeRange(event, timeFilter.from, timeFilter.to)
-    && eventMatchesSearch(event, searchQuery, lang)
-    && eventMatchesTheme(event, themeFilter, lang)
-  );
-  const visiblePlaceCount = places.filter(place =>
-    isPlaceValidInRange(place.validFrom, place.validTo, timeFilter.from, timeFilter.to)
-    && placeMatchesSearch(place, searchQuery, lang)
-    && placeMatchesTheme(place, themeFilter, lang)
-  ).length;
-  const visibleMovementCount = movements.filter(movement =>
-    movementMatchesTheme(movement, themeFilter, eventById.get(movement.eventId ?? ''), lang)
-  ).length;
+  }, [open, embedded]);
 
   function toggleTheme(themeId: ThemeFilterId) {
     setThemeFilter(current =>
@@ -114,12 +110,9 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
     <>
       <header className="flex items-start justify-between gap-3 border-b border-white/40 bg-white/24 px-4 py-3 backdrop-blur-[2px]">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">Filter</p>
-          <h2 className="truncate font-serif text-lg font-semibold text-ink-900">
-            {currentModule ? localized(currentModule.title, lang) : 'Chronotop'}
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-500">
-            {visibleEvents.length} Ereignisse · {visiblePlaceCount} Orte · {visibleMovementCount} Achsen
+          <h2 className="font-serif text-xl font-semibold text-ink-900">Filter</h2>
+          <p className="mt-1 text-sm text-ink-500" aria-live="polite">
+            {visibleEvents.length} von {events.length} Ereignissen · {visiblePlaces.length} Orte
           </p>
         </div>
         <button
@@ -132,6 +125,15 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="mb-3 min-h-[40px] w-full rounded-md border border-white/55 bg-white/42 px-3 text-sm font-semibold text-ink-700 backdrop-blur-[2px] hover:bg-white/68"
+          >
+            Filter zurücksetzen
+          </button>
+        )}
         <section className="space-y-2">
           <PanelLabel>Suche</PanelLabel>
           <div className="relative">
@@ -139,7 +141,7 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
               type="search"
               value={searchQuery}
               onChange={event => setSearchQuery(event.target.value)}
-              placeholder="Im Modul suchen..."
+              aria-label="Im Modul suchen" placeholder="Im Modul suchen…"
               className="w-full rounded-md border border-white/50 bg-white/54 px-3 py-2 text-sm text-ink-800 placeholder-ink-300 shadow-sm backdrop-blur-[2px] focus:border-burgundy-400 focus:bg-white/78 focus:outline-none"
             />
             {searchQuery && (
@@ -149,7 +151,7 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
                 className="absolute right-1.5 top-1/2 min-h-[32px] -translate-y-1/2 rounded px-2 text-xs font-semibold text-ink-400 hover:bg-white/70 hover:text-ink-700"
                 aria-label="Suche zurücksetzen"
               >
-                x
+                ×
               </button>
             )}
           </div>
@@ -168,8 +170,8 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
               </button>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {TIME_PRESETS.map(preset => {
+          <div className="ct-periods grid grid-cols-2 gap-1.5">
+            {presets.map(preset => {
               const active = (timeFilter.from ?? '') === (preset.from ?? '') && (timeFilter.to ?? '') === (preset.to ?? '');
               return (
                 <button
@@ -183,6 +185,7 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
                       : 'border-white/50 bg-white/46 text-ink-700 backdrop-blur-[2px] hover:bg-white/70'
                   }`}
                 >
+                  {preset.range && <span>{preset.range}</span>}
                   {preset.label}
                 </button>
               );
@@ -219,45 +222,35 @@ export function ModulePanel({ compact = false, embedded = false, onDone }: Modul
         </section>
 
         <section className="mt-5 space-y-2">
-          <PanelLabel>Layer</PanelLabel>
+          <PanelLabel>Kartenebenen</PanelLabel>
           <div className="space-y-1 rounded-md border border-white/45 bg-white/30 p-1.5 backdrop-blur-[2px]">
             <LayerToggle
-              label="Punktmarker"
-              count={visibleEvents.filter(event => event.place && !event.place.geometry).length}
+              label="Punkte"
+              count={pointCount}
               checked={mapLayerVisibility.markers}
               onChange={() => setMapLayerVisibility(current => ({ markers: !current.markers }))}
             />
             <LayerToggle
-              label="Geometrien"
-              count={visiblePlaceCount}
+              label="Linien und Flächen"
+              count={visiblePlaces.length - pointCount}
               checked={mapLayerVisibility.shapes}
               onChange={() => setMapLayerVisibility(current => ({ shapes: !current.shapes }))}
             />
             <LayerToggle
-              label="Historische Achsen"
-              count={visibleMovementCount}
+              label="Verbindungen"
+              count={visibleMovements.length}
               checked={mapLayerVisibility.movements}
               onChange={() => setMapLayerVisibility(current => ({ movements: !current.movements }))}
             />
           </div>
         </section>
-
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="mt-5 min-h-[40px] w-full rounded-md border border-white/55 bg-white/42 px-3 text-sm font-semibold text-ink-700 backdrop-blur-[2px] hover:bg-white/68"
-          >
-            Filter zurücksetzen
-          </button>
-        )}
       </div>
     </>
   );
 
   if (embedded) {
     return (
-      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-transparent">
+      <div className="ct-filter-scroll">
         {panelContent}
       </div>
     );
@@ -329,7 +322,7 @@ function ThemeButton({ option, active, onClick }: { option: ThemeOption; active:
       }}
     >
       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: option.color }} />
-      <span className="min-w-0 truncate">{option.label}</span>
+      <span className="min-w-0">{option.label}</span>
     </button>
   );
 }
@@ -356,15 +349,6 @@ function LayerToggle({ label, count, checked, onChange }: {
   );
 }
 
-function placeMatchesSearch(place: Place, query: string, lang: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return [
-    localized(place.name, lang),
-    place.description ? localized(place.description, lang) : '',
-    place.wikidataId ?? '',
-  ].some(value => value.toLowerCase().includes(q));
-}
 
 function formatTimeFilter(filter: { from?: string; to?: string }): string {
   if (filter.from && filter.to) return `${formatYear(dateToYear(filter.from))} bis ${formatYear(dateToYear(filter.to))}`;

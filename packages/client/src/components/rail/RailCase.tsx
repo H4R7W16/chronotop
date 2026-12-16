@@ -1,3 +1,4 @@
+import { AtlasIcon } from '../layout/AtlasIcon.js';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from 'zustand';
@@ -91,7 +92,10 @@ export default function RailCase({ onClose }: { onClose: () => void }) {
           {sheet && <button className="rail-btn rail-result" onClick={() => window.print()} aria-label="Ergebnisblatt drucken">
             <Icon name="sheet"/><span>Drucken / PDF</span>
           </button>}
-          <button className="rail-x" onClick={done} aria-label={sheet ? 'Ergebnisblatt schließen' : 'Untersuchung schließen'}><Icon name="close"/></button>
+          <button type="button" className="rail-btn rail-return" onClick={done}
+            aria-label={sheet ? 'Ergebnisblatt schließen' : undefined}>
+            <AtlasIcon name={sheet ? 'back' : 'map'} size={18}/><span>{sheet ? 'Zur Arbeit' : 'Zur Hauptkarte'}</span>
+          </button>
         </div>
       </header>
       {!sheet && <nav aria-label="Untersuchungsschritte" className="rail-nav">

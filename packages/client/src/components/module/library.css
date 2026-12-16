@@ -1,0 +1,129 @@
+.ct-library {
+  height: 100%;
+  overflow-y: auto;
+  background: var(--ct-paper);
+  color: var(--ct-ink);
+  padding-inline: clamp(18px, 4vw, 56px);
+}
+.ct-library-inner { max-width: 1152px; margin: auto; padding-block: clamp(22px,4vh,46px) 20px; }
+.ct-library-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.ct-library h1, .ct-investigations > h2 { font: 600 clamp(2.2rem,4vw,3rem)/1.08 var(--font-serif); letter-spacing: -.025em; }
+.ct-library-heading p { font-size: 16px; color: var(--ct-muted); margin-top: 6px; }
+.ct-maps, .ct-case-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px, 1.8vw, 24px); }
+.ct-postcard, .ct-case-link {
+  display: flex;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #d5dad0;
+  background: white;
+  box-shadow: 0 2px 3px #183c3d08, 0 5px 16px #183c3d05;
+  transition: box-shadow .18s, border-color .18s;
+}
+.ct-postcard { position: relative; flex-direction: column; }
+.ct-postcard:has(.ct-start:hover), .ct-case-link:hover {
+  border-color: #88aaa0;
+  box-shadow: 0 3px 4px #183c3d0a, 0 6px 22px #183c3d16;
+}
+.ct-preview {
+  background: #e8dfc7;
+  position: relative;
+  height: clamp(100px, 14vh, 156px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-bottom: 1px solid #cdc6ae80;
+}
+.ct-preview[data-town="es"] { background: #d3e2d9; }
+.ct-preview img { position: absolute; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.16); }
+.ct-preview[data-town="es"] img { transform-origin: 83% 46%; transform: scale(1.72); }
+.ct-preview[data-town="eb"] img { object-position: center 57%; }
+.ct-map-copy { flex: 1; display: flex; flex-direction: column; padding: 18px 20px 16px; }
+.ct-map-copy h2, .ct-case-link h3 {
+  flex: 1;
+  font: 600 clamp(1.26rem,2vw,1.58rem)/1.07 var(--font-serif);
+  letter-spacing: -.015em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ct-counts { margin-block: 14px 16px; display: flex; flex-wrap: wrap; gap: 3px 12px; color: var(--ct-muted); font-size: 13px; }
+.ct-counts b { color: var(--ct-ink); font-weight: 650; }
+.ct-map-links, .ct-start, .ct-edit, .ct-case-text span { display: flex; align-items: center; gap: 8px; }
+.ct-map-links { justify-content: space-between; }
+.ct-start, .ct-edit { min-height: 44px; font-size: 14px; justify-content: center; font-weight: 600; border-radius: 8px; }
+.ct-start { color: white; background: var(--ct-blue); padding: 6px 15px; }
+.ct-start::after { position: absolute; inset: 0; }
+.ct-postcard .ct-start::after { content: ''; }
+.ct-start:hover { background: var(--ct-ink); }
+.ct-edit { position: relative; padding-inline: 5px; font-size: 13px; color: var(--ct-muted); font-weight: 520; min-width: 44px; }
+.ct-edit:hover { color: var(--ct-blue); background: var(--ct-pale); }
+.ct-info summary {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--ct-ink);
+  background: radial-gradient(circle, #fffffff7 48%, #183c3d55 49%, transparent 53%);
+  font: italic 600 19px/1 Georgia, serif;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.ct-info summary::-webkit-details-marker { display: none; }
+.ct-info[open] summary, .ct-info summary:hover { background: radial-gradient(circle,var(--ct-ink) 49%,transparent 52%); color: white; }
+.ct-info > div { background: #f7faf9; position: relative; border-top: 1px solid var(--ct-rule); padding: 16px 20px; font-size: 14px; }
+.ct-info p + p { color: var(--ct-muted); font-size: 13px; margin-top: 10px; }
+.ct-investigations { margin-top: clamp(22px,4vh,42px); }
+.ct-investigations > h2 { font-size: clamp(1.8rem,3vw,2.1rem); margin-bottom: 15px; }
+.ct-case-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.ct-case-link { --case: var(--ct-blue); }
+.ct-case-link[data-investigation="burg"] { --case: var(--ct-wine); }
+.ct-case-source {
+  flex: 0 0 32%;
+  position: relative;
+  overflow: hidden;
+  background: #f2e6d1;
+}
+.ct-case-source img { position: absolute; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.ct-case-link[data-investigation="burg"] img { transform: scale(1.8) rotate(-8deg); object-position: center 23%; opacity: .8; }
+.ct-case-text { flex: 1; display: flex; flex-direction: column; padding: clamp(15px,1.8vw,23px); gap: 8px; }
+.ct-case-link h3 { flex: none; }
+.ct-case-text p { flex: 1; color: var(--ct-muted); font-size: 15px; line-height: 1.45; }
+.ct-case-text span { color: var(--case); font-size: 14px; font-weight: 650; margin-top: 9px; }
+.ct-case-link:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.ct-library-footer { border-top: 1px solid var(--ct-rule); padding-top: 14px; margin-top: 32px; color: var(--ct-muted); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font-size: 12px; }
+.ct-library-footer a { text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 1050px) {
+  .ct-library { padding-inline: 2.6vw; }
+  .ct-edit span { display: none; }
+  .ct-map-copy { padding: 15px 14px 12px; }
+  .ct-counts { font-size: 12px; gap: 4px 8px; }
+  .ct-map-links { gap: 2px; }
+  .ct-map-links .ct-start { font-size: 13px; padding: 6px 10px; }
+  .ct-case-source { flex-basis: 27%; }
+}
+@media (max-width: 760px) {
+  .ct-library { padding-inline: 15px; }
+  .ct-library-inner { padding-top: 18px; }
+  .ct-library-heading { margin-bottom: 16px; }
+  .ct-library-heading p { font-size: 14px; }
+  .ct-maps, .ct-case-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .ct-postcard { flex-direction: row; flex-wrap: wrap; }
+  .ct-preview { width: 26%; height: auto; border: 0; }
+  .ct-info { width: 100%; }
+  .ct-info summary { left: 3px; top: 3px; }
+  .ct-map-copy { padding: 12px; min-width: 0; }
+  .ct-counts { margin: 8px 0 10px; }
+  .ct-start { flex: 1; }
+  .ct-case-text p { font-size: 14px; }
+  .ct-case-text span { margin-top: 2px; font-size: 13px; }
+  .ct-case-link h3 { font-size: 1.32rem; }
+}
+@media (max-width: 375px) {
+  .ct-library { padding-inline: 10px; }
+  .ct-map-copy { padding: 10px; }
+  .ct-map-links .ct-start { padding-inline: 7px; }
+  .ct-start .ct-icon { display: none; }
+  .ct-preview, .ct-case-source { flex-basis: 22%; }
+}

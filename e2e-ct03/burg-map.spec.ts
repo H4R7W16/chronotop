@@ -262,7 +262,7 @@ for (const width of [320, 390, 768, 1024, 1366]) {
     await expect(dialog.getByRole('button', { name: /^Veitskirche,/ })).toBeVisible();
     await page.screenshot({path: info.outputPath('einstieg-' + width + '.png')});
     const heading = await dialog.getByRole('heading', { level: 1 }).boundingBox();
-    const close = await dialog.getByRole('button', { name: 'Zur Karte / schließen' }).boundingBox();
+    const close = await dialog.getByRole('button', { name: 'Zur Hauptkarte' }).boundingBox();
     expect(heading!.x + heading!.width).toBeLessThanOrEqual(close!.x - 3);
     const overlaps = await dialog.locator('figure').evaluate(figure => {
       const boxes = Array.from(figure.querySelectorAll('.burg-today, .burg-point-label, .burg-credit, .burg-scale'))

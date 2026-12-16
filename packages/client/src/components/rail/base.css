@@ -184,3 +184,21 @@
   .rail-brand > span, .rail-engine { display: none; }
   .rail-brand h1 { font-size: 19px; }
 }
+.rail-head .rail-return { color: #ffdf9f; border-color: #eed4a071; padding-inline: 12px; }
+.rail-head .rail-return .ct-icon { width: 18px; height: 18px; }
+@media (max-width: 840px) {
+  .rail-head .rail-return { padding-inline: 9px; font-size: 13px; }
+}
+@media (max-width: 510px) {
+  .rail-head .rail-width { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px; padding-block: 6px; }
+  .rail-brand { grid-column: 1; }
+  .rail-brand h1 { max-width: none; font-size: 19px; line-height: 1.06; }
+  .rail-head .rail-return { grid-column: 2; grid-row: 1; }
+  .rail-head select, .rail-head .rail-result { width: 100%; max-width: none; font-size: 14px; }
+  .rail-head .rail-result span { display: inline; }
+}
+@media (max-width: 365px) {
+  .rail-head .rail-return .ct-icon { display: none; }
+  .rail-head .rail-result { font-size: 12px; padding-inline: 6px; }
+  .rail-brand h1 { font-size: 17px; }
+}

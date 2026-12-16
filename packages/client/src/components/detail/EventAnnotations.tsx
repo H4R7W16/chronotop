@@ -1,3 +1,4 @@
+import { isStaticDemo } from '../../config.js';
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client.js';
 import { useChronotopStore } from '../../store/useChronotopStore.js';
@@ -83,6 +84,8 @@ export function EventAnnotations({ eventId }: Props) {
   const authorAnnotations = (annotations ?? []).filter(a => a.creatorRole === 'author' || !a.creatorRole);
   const learnerAnnotations = (annotations ?? []).filter(a => a.creatorRole === 'learner');
 
+  if (isStaticDemo && !annotations?.length) return null;
+
   return (
     <section>
       <div className="flex items-center justify-between mb-2">
@@ -90,7 +93,7 @@ export function EventAnnotations({ eventId }: Props) {
           Interpretationen
           {annotations && <span className="ml-1.5 text-ink-400 normal-case font-sans">({annotations.length})</span>}
         </h3>
-        {!showForm && (
+        {!isStaticDemo && !showForm && (
           <button onClick={() => setShowForm(true)}
             className="text-[11px] px-2 py-0.5 border border-parchment-300 rounded hover:bg-parchment-100 text-ink-600">
             + neu
@@ -168,11 +171,11 @@ export function EventAnnotations({ eventId }: Props) {
                         {a.createdAt && new Date(a.createdAt).toLocaleString('de-DE')}
                       </p>
                     </div>
-                    <button
+                    {!isStaticDemo && <button
                       onClick={() => handleDelete(a.id)}
                       className="opacity-0 group-hover:opacity-100 text-ink-400 hover:text-burgundy-700 text-sm leading-none"
                       aria-label="Annotation löschen"
-                    >×</button>
+                    >×</button>}
                   </div>
                 </li>
               );
@@ -203,11 +206,11 @@ export function EventAnnotations({ eventId }: Props) {
                         {a.createdAt && new Date(a.createdAt).toLocaleString('de-DE')}
                       </p>
                     </div>
-                    <button
+                    {!isStaticDemo && <button
                       onClick={() => handleDelete(a.id)}
                       className="opacity-0 group-hover:opacity-100 text-ink-400 hover:text-burgundy-700 text-sm leading-none"
                       aria-label="Annotation löschen"
-                    >×</button>
+                    >×</button>}
                   </div>
                 </li>
               );

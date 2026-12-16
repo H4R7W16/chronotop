@@ -63,6 +63,7 @@ export interface ContentModule {
 
 // GeoJSON-Geometrie (vereinfacht; nur die für uns relevanten Typen)
 export type PlaceGeometry =
+  | { type: 'Point'; coordinates: [number, number] }
   | { type: 'Polygon'; coordinates: number[][][] }
   | { type: 'MultiPolygon'; coordinates: number[][][][] }
   | { type: 'LineString'; coordinates: number[][] }
@@ -76,7 +77,7 @@ export interface Place {
   lng: number;
   name: LocalizedString;
   description?: LocalizedString;
-  /** Optionale Fläche/Linie. Wenn gesetzt, ergänzt sie den Punkt-Marker. */
+  /** Optionale GeoJSON-Geometrie des Ortes. Ohne Geometrie werden lat und lng verwendet. */
   geometry?: PlaceGeometry;
   /**
    * Beginn der historischen Gültigkeit (ISO-Datum YYYY oder YYYY-MM-DD).

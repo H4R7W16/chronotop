@@ -49,6 +49,10 @@ async function loadPayload(): Promise<StaticDemoPayload> {
         throw new Error(`Statische Demo-Daten konnten nicht geladen werden (${res.status}).`);
       }
       return res.json() as Promise<StaticDemoPayload>;
+    }).catch(error => {
+      // Only a successful download can serve later module requests.
+      payloadPromise = null;
+      throw error;
     });
   }
   return payloadPromise;

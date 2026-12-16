@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useVisibleAtlas } from '../../hooks/useVisibleAtlas.js';
 import { useSearchParams } from 'react-router-dom';
-import { useModuleData } from '../../hooks/useModuleData.js';
+import { useModuleRequest } from '../../hooks/useModuleData.js';
+import { LoadingState } from './LoadingState.js';
 import { useUrlSync } from '../../hooks/useUrlSync.js';
 import { MapView } from '../map/MapView.js';
 import { TimelineView } from '../timeline/TimelineView.js';
@@ -16,18 +17,28 @@ import { WorkbenchLayout } from './WorkbenchLayout.js';
 import { ModulePanel } from './ModulePanel.js';
 import { useChronotopStore } from '../../store/useChronotopStore.js';
 import { useLocalized } from '../../i18n/useLocalized.js';
-import { eventMatchesSearch, isEventInTimeRange } from '../../lib/timelineUtils.js';
-import { eventMatchesTheme } from '../../lib/themeFilters.js';
-import type { TimelineDockMode } from './TimelineDock.js';
+import { getTimelineConfig } from '../../lib/timelineConfig.js';
+import { getEventDate } from '../../lib/timelineUtils.js';
+import { EventIndex } from './EventIndex.js';
+import { ContextSheet } from './ContextSheet.js';
+import { AtlasIcon } from './AtlasIcon.js';
 
-type ContextTab = 'details' | 'sources' | 'tasks';
+const tabs = [
+  ['overview', 'Details'], ['context', 'Bezüge'], ['sources', 'Quellen'], ['notes', 'Notizen'], ['tasks', 'Aufgaben'],
+] as const;
+type ContextTab = (typeof tabs)[number][0];
 const RailCase = lazy(() => import('../rail/RailCase.js'));
 
 export function LearningLayout() {
-  useModuleData();
+  const { ready, failed, retry } = useModuleRequest();
   useUrlSync();
+  if (!ready) return <LoadingState retry={failed ? retry : undefined}/>;
+  return <LearningWorkspace/>;
+}
+
+function LearningWorkspace() {
   const loc = useLocalized();
-  const { i18n } = useTranslation();
+  const { visibleEvents } = useVisibleAtlas();
   const selectedEventId = useChronotopStore(s => s.selectedEventId);
   const selectionRevision = useChronotopStore(s => s.selectionRevision);
   const selectEvent = useChronotopStore(s => s.selectEvent);
@@ -37,16 +48,11 @@ export function LearningLayout() {
   const timeFilter = useChronotopStore(s => s.timeFilter);
   const themeFilter = useChronotopStore(s => s.themeFilter);
   const fullscreen = useChronotopStore(s => s.fullscreen);
+  const mapInstance = useChronotopStore(s => s.mapInstance);
   const moduleId = useChronotopStore(s => s.currentModuleId);
   const selectedEvent = selectedEventId ? events.find(e => e.id === selectedEventId) : null;
-  const taskCount = tasks.length;
   const activeFilterCount = themeFilter.length + (timeFilter.from || timeFilter.to ? 1 : 0) + (searchQuery.trim() ? 1 : 0);
-  const selectedEventVisible = useMemo(() => {
-    if (!selectedEvent) return true;
-    return isEventInTimeRange(selectedEvent, timeFilter.from, timeFilter.to)
-      && eventMatchesSearch(selectedEvent, searchQuery, i18n.language)
-      && eventMatchesTheme(selectedEvent, themeFilter, i18n.language);
-  }, [i18n.language, searchQuery, selectedEvent, themeFilter, timeFilter.from, timeFilter.to]);
+  const selectedEventVisible = !selectedEvent || visibleEvents.includes(selectedEvent);
 
   const [pilotOpen, setPilotOpen] = useState(false);
   const [params, setParams] = useSearchParams();
@@ -108,38 +114,116 @@ export function LearningLayout() {
     });
   }, [preview, showPreview, places]);
   const [contextOpen, setContextOpen] = useState(false);
-  const [contextTab, setContextTab] = useState<ContextTab>('details');
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [timelineContentHeight, setTimelineContentHeight] = useState<number | undefined>(undefined);
+  const [contextTab, setContextTab] = useState<ContextTab>('overview');
+  const [overlay, setOverlay] = useState<'filter' | 'events' | string[] | null>(null);
+  const [timelineContentHeight, setTimelineContentHeight] = useState<number>();
+  const showContext = !showPreview && contextOpen && (contextTab === 'tasks' || !!selectedEvent);
+  const tasksOpen = showContext && contextTab === 'tasks' && !overlay;
+
+  useEffect(() => {
+    setOverlay(null);
+    setContextOpen(false);
+  }, [moduleId]);
 
   useEffect(() => {
     if (!selectedEventId) return;
-    setContextTab('details');
+    setOverlay(null);
+    setContextTab('overview');
     setContextOpen(true);
-  }, [selectedEventId, selectionRevision]);
+  }, [selectedEventId, selectionRevision, moduleId]);
 
   useEffect(() => {
-    if (!selectedEventId || !selectedEvent || !contextOpen || contextTab === 'tasks') return;
+    if (!selectedEvent || contextTab === 'tasks') return;
     if (!selectedEventVisible) setContextOpen(false);
-  }, [contextOpen, contextTab, selectedEvent, selectedEventId, selectedEventVisible]);
+  }, [contextTab, selectedEvent, selectedEventVisible]);
 
-  const closeContext = () => {
-    if (contextTab === 'tasks') {
-      setContextOpen(false);
-      return;
-    }
-    selectEvent(null, { origin: 'detail' });
+  function closeContext() {
+    if (contextTab !== 'tasks') selectEvent(null, { origin: 'detail' });
     setContextOpen(false);
-  };
+  }
 
-  const showContext = !showPreview && !fullscreen && contextOpen && (contextTab === 'tasks' || !!selectedEventId);
-  const inspectorLabel = contextTab === 'tasks'
-    ? 'Aufgaben'
-    : contextTab === 'sources'
-      ? 'Quellen'
-      : selectedEvent
-        ? loc(selectedEvent.title)
-        : 'Details';
+  useEffect(() => {
+    if (fullscreen || pilotOpen || directEntry || railOpen) return;
+    function handleKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (overlay) setOverlay(null);
+      else if (showContext) closeContext();
+      else if (showPreview) setPreview(null);
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [overlay, showContext, contextTab, showPreview, fullscreen, pilotOpen, directEntry, railOpen]);
+
+  function resetFilters() {
+    const store = useChronotopStore.getState();
+    store.setTimeFilter({});
+    store.setThemeFilter([]);
+    store.setSearchQuery('');
+  }
+
+  function goToEvent(id: string) {
+    useChronotopStore.getState().resumeMapFollow();
+    selectEvent(id, { origin: 'timeline' });
+  }
+
+  function toggleOverlay(name: 'filter' | 'events') {
+    setPreview(null);
+    setOverlay(current => current === name || (name === 'events' && Array.isArray(current)) ? null : name);
+  }
+
+  function toggleTasks() {
+    setPreview(null);
+    setOverlay(null);
+    setContextOpen(!tasksOpen || !!selectedEvent);
+    setContextTab(tasksOpen ? 'overview' : 'tasks');
+  }
+
+  const hits = Array.isArray(overlay) ? overlay : null;
+
+  function chooseMapEvents(ids: string[]) {
+    const matches = ids.filter(id => visibleEvents.some(event => event.id === id));
+    if (matches.length === 0) return;
+    if (fullscreen) useChronotopStore.getState().setFullscreen(false);
+    if (matches.length === 1) return goToEvent(matches[0]);
+    setPreview(null);
+    setOverlay(matches);
+  }
+
+  const panel = overlay === 'filter' ? (
+    <aside className="ct-panel ct-filters" data-chronotop-filter-sheet aria-label="Filter und Kartensteuerung">
+      <ModulePanel embedded onDone={() => setOverlay(null)}/>
+    </aside>
+  ) : overlay === 'events' || hits ? (
+    <ContextSheet title={hits ? 'Ereignisse an dieser Stelle' : 'Ereignisse'} onClose={() => setOverlay(null)}>
+      <EventIndex key={hits?.join(',') ?? 'all'} selected={selectedEventId} onSelect={goToEvent}
+        events={hits ? visibleEvents.filter(event => hits.includes(event.id)) : visibleEvents}
+        onShowAll={hits ? () => setOverlay('events') : undefined}
+        onReset={!hits && activeFilterCount ? resetFilters : undefined}/>
+    </ContextSheet>
+  ) : showContext ? (
+    <ContextSheet title={contextTab === 'tasks' ? 'Aufgaben' : selectedEvent ? loc(selectedEvent.title) : 'Details'} onClose={closeContext}
+      navigation={selectedEvent && (
+        <nav className="ct-tabs" aria-label="Kontextbereich">
+          {tabs.map(([id, label]) => (
+            <button type="button" key={id} onClick={() => setContextTab(id)} aria-pressed={contextTab === id}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}>
+      {contextTab === 'tasks' ? (
+        <TaskPanel onOpenPilot={openPilot} onOpenRail={() => setRailOpen(true)}/>
+      ) : (
+        <DetailPanel key={selectedEventId} preferredTab={contextTab} showInlineClose={false}/>
+      )}
+    </ContextSheet>
+  ) : null;
+
+  const dated = visibleEvents.filter(event => getEventDate(event));
+  const index = dated.findIndex(event => event.id === selectedEventId);
+  const segmented = getTimelineConfig(moduleId, 0, 0).scaleMode === 'segmented';
+  const previous = dated[index - 1];
+  const next = dated[index + 1];
 
   return (
     <>
@@ -150,131 +234,75 @@ export function LearningLayout() {
       const store = useChronotopStore.getState();
       store.setTimeFilter({}); store.setThemeFilter([]); store.setSearchQuery(''); store.setAnalysisFocus(null);
       store.setMapLayerVisibility({ markers: true, shapes: true }); store.selectEvent('eb-e02', { origin: 'programmatic' }); store.resumeMapFollow(); store.requestMapFocus();
-      setFilterOpen(false);
+      setOverlay(null);
       setPreview({ ...overlay, selection: useChronotopStore.getState().selectionRevision });
       closePilot(true);
     }} />}
     <WorkbenchLayout
-      storageKey={`learn:${moduleId ?? 'module'}`}
-      map={<MapView notes={notes} />}
-      timeline={(mode: TimelineDockMode) => (
-        <TimelineView
-          density={mode === 'mini' ? 'mini' : 'full'}
-          onContentHeightChange={setTimelineContentHeight}
-        />
+      fullscreen={fullscreen}
+      map={<MapView key={mapInstance} notes={notes} onEventChoices={chooseMapEvents}/>}
+      panel={panel}
+      timelineKey={moduleId ?? 'module'}
+      timeline={mode => (
+        <TimelineView density={mode === 'mini' ? 'mini' : 'full'} onContentHeightChange={setTimelineContentHeight}/>
       )}
       timelineContentHeight={timelineContentHeight}
-      inspectorVisible={showContext}
-      inspectorLabel={inspectorLabel}
-      onInspectorClose={closeContext}
-      stageActions={(
-        <div className="flex flex-col items-start gap-3">
-
-        <button
-          type="button"
-          onClick={() => { setPreview(null); setFilterOpen(current => !current); }}
-          aria-expanded={filterOpen}
-          className={`pointer-events-auto inline-flex min-h-[42px] items-center gap-2 rounded-md border px-3 text-sm font-semibold shadow-xl backdrop-blur-md transition-colors ${
-            filterOpen || activeFilterCount > 0
-              ? 'border-burgundy-200 bg-burgundy-600 text-white'
-              : 'border-white/60 bg-white/82 text-ink-700 hover:bg-white'
-          }`}
-        >
-          <span
-            className={`grid h-5 w-5 shrink-0 place-items-center rounded border ${
-              filterOpen || activeFilterCount > 0
-                ? 'border-white/35 bg-white/14'
-                : 'border-ink-200 bg-white/56'
-            }`}
-            aria-hidden="true"
-          >
-            <span className="block h-2.5 w-3.5 border-y-2 border-current" />
+      navigation={(
+        <>
+        <span className="ct-time-hint">
+          {selectedEvent && index !== -1 ? loc(selectedEvent.title)
+            : segmented ? 'Die Zeitabschnitte sind unterschiedlich lang.' : 'Wähle ein Ereignis auf der Karte oder der Zeitleiste.'}
+        </span>
+        <div className="ct-stepper">
+          <button type="button" aria-label="Vorheriges Ereignis" title="Vorheriges Ereignis"
+            disabled={!previous} onClick={() => previous && goToEvent(previous.id)}>
+            <AtlasIcon name="previous"/>
+          </button>
+          <span aria-live="polite">
+            {index === -1
+              ? dated.length + (dated.length === 1 ? ' Ereignis' : ' Ereignisse')
+              : (index + 1) + ' / ' + dated.length}
           </span>
-          <span>Filter</span>
-          {activeFilterCount > 0 && (
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-              filterOpen ? 'bg-white/22 text-white' : 'bg-burgundy-600 text-white'
-            }`}>
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
-        {moduleId === BURG_MODULE && !filterOpen && <button type="button" onClick={openPilot} className="pointer-events-auto min-h-[44px] rounded-md bg-burgundy-600 px-4 py-2 text-sm font-semibold text-white shadow-xl">Burg-Pilot öffnen</button>}
-        {isRailModule(moduleId) && !filterOpen && <button type="button" onClick={() => setRailOpen(true)} className="pointer-events-auto min-h-[44px] rounded-md bg-verdigris-600 px-4 py-2 text-sm font-semibold text-white shadow-xl">Eisenbahn untersuchen</button>}
-        {showPreview && <button type="button" className="burg-atlas-exit" onClick={() => setPreview(null)}>
-          {preview?.revised ? 'Überarbeitete Karte' : 'Erste Karte'} ausblenden ×
-        </button>}
-      </div>
-      )}
-      sidePanelVisible={filterOpen}
-      sidePanelLabel="Filter und Kartensteuerung"
-      sidePanel={<ModulePanel embedded onDone={() => setFilterOpen(false)} />}
-      inspector={(
-        <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
-          <nav className="flex shrink-0 border-b border-parchment-200 bg-parchment-50 px-2" aria-label="Kontextbereich">
-            <ContextTabButton
-              active={contextTab === 'details'}
-              disabled={!selectedEventId}
-              onClick={() => selectedEventId && setContextTab('details')}
-            >
-              Details
-            </ContextTabButton>
-            <ContextTabButton
-              active={contextTab === 'sources'}
-              disabled={!selectedEventId}
-              onClick={() => selectedEventId && setContextTab('sources')}
-            >
-              Quellen
-            </ContextTabButton>
-            <ContextTabButton
-              active={contextTab === 'tasks'}
-              onClick={() => setContextTab('tasks')}
-            >
-              Aufgaben
-              {taskCount > 0 && (
-                <span className="ml-1 rounded-full bg-parchment-200 px-1.5 py-0.5 text-[10px] text-ink-500">
-                  {taskCount}
-                </span>
-              )}
-            </ContextTabButton>
-          </nav>
-
-          <div className="min-h-0 flex-1 overflow-hidden">
-            {contextTab === 'tasks'
-              ? <TaskPanel onOpenPilot={openPilot} onOpenRail={() => setRailOpen(true)} />
-              : <DetailPanel preferredTab={contextTab === 'sources' ? 'sources' : 'overview'} showInlineClose={false} />
-            }
-          </div>
+          <button type="button" aria-label="Nächstes Ereignis" title="Nächstes Ereignis"
+            disabled={!next} onClick={() => next && goToEvent(next.id)}>
+            <AtlasIcon name="next"/>
+          </button>
         </div>
+        </>
+      )}
+      tools={(
+        <nav className="ct-atlas-tools" aria-label="Kartenwerkzeuge">
+          <button type="button" onClick={() => toggleOverlay('filter')} aria-expanded={overlay === 'filter'}>
+            <AtlasIcon name="filter"/> Filter
+            {activeFilterCount > 0 && <b className="ct-filter-count">{activeFilterCount}</b>}
+          </button>
+          <button type="button" onClick={() => toggleOverlay('events')} aria-expanded={overlay === 'events' || !!hits}>
+            <AtlasIcon name="events"/> Ereignisse <b>{visibleEvents.length}</b>
+          </button>
+          <button type="button" onClick={toggleTasks} aria-expanded={tasksOpen}>
+            <AtlasIcon name="tasks"/> Aufgaben <b>{tasks.length}</b>
+          </button>
+          {isRailModule(moduleId) && (
+            <div className="ct-cases">
+              <span>Untersuchungen</span>
+              {moduleId === BURG_MODULE && (
+                <button type="button" className="ct-burg" onClick={openPilot}
+                  title="Burg oder Burggarten?" aria-label="Burg-Pilot öffnen">
+                  <AtlasIcon name="castle"/> Burg
+                </button>
+              )}
+              <button type="button" onClick={() => setRailOpen(true)}
+                aria-label="Eisenbahn untersuchen" title="Eine Eisenbahn, zwei Geschichten">
+                <AtlasIcon name="train"/> Eisenbahn
+              </button>
+            </div>
+          )}
+          {showPreview && <button type="button" className="ct-hide-preview" onClick={() => setPreview(null)}>
+            {preview?.revised ? 'Überarbeitete Karte' : 'Erste Karte'} ausblenden <AtlasIcon name="close" size={16}/>
+          </button>}
+        </nav>
       )}
     />
     </>
-  );
-}
-
-function ContextTabButton({
-  active,
-  disabled,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`min-h-[44px] min-w-0 flex-1 border-b-2 px-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        active
-          ? 'border-burgundy-600 bg-white text-burgundy-700'
-          : 'border-transparent text-ink-500 hover:bg-white/70 hover:text-ink-800'
-      }`}
-    >
-      <span className="truncate">{children}</span>
-    </button>
   );
 }

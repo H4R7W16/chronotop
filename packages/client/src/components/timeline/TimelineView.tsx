@@ -112,11 +112,11 @@ export function TimelineView({ density = 'full', onContentHeightChange }: Timeli
     const node = containerRef.current;
     const measure = () => {
       const nextWidth = Math.round(node.getBoundingClientRect().width);
-      if (nextWidth > 0) setWidth(Math.max(320, nextWidth));
+      if (nextWidth > 0) setWidth(Math.max(200, nextWidth));
     };
     measure();
     const ro = new ResizeObserver(entries => {
-      for (const entry of entries) setWidth(Math.max(320, Math.round(entry.contentRect.width)));
+      for (const entry of entries) setWidth(Math.max(200, Math.round(entry.contentRect.width)));
     });
     ro.observe(node);
     const frame = window.requestAnimationFrame(measure);
@@ -124,7 +124,7 @@ export function TimelineView({ density = 'full', onContentHeightChange }: Timeli
       window.cancelAnimationFrame(frame);
       ro.disconnect();
     };
-  }, [density]);
+  }, [density, events.length]);
 
   useEffect(() => {
     setZoom(1);
@@ -437,93 +437,95 @@ export function TimelineView({ density = 'full', onContentHeightChange }: Timeli
 
   if (density === 'mini') {
     const miniWidth = Math.max(width, 1);
+    // Label the historical range, keeping the outer padding for marks and touch targets.
+    const from = timelineConfig.initialRange?.from ?? scale.minYear;
+    const to = timelineConfig.initialRange?.to ?? scale.maxYear;
+    const xFor = (year: number) => scale.ratioForYear(year) * miniWidth;
+    const labels = [from];
+    const years = scale.mode === 'segmented'
+      ? scale.segments.map(phase => phase.startYear)
+      : ticks.filter(tick => tick.major).map(tick => tick.year);
+    for (const year of years) {
+      if (xFor(year) - xFor(labels[labels.length - 1]) >= 65 && xFor(to) - xFor(year) >= 65) labels.push(year);
+    }
+    if (to > from) labels.push(to);
+
     return (
-      <div ref={containerRef} className="h-full min-h-0 overflow-hidden bg-transparent px-3 py-1">
-        <div className="flex h-full min-h-0 items-center">
-          <svg
-            viewBox={`0 0 ${miniWidth} 18`}
-            preserveAspectRatio="none"
-            className="h-4 w-full min-w-0 flex-1"
-            role="listbox"
-            aria-label="Kompakte Zeitleiste"
-          >
-            <rect x={0} y={8} width={miniWidth} height={2} rx={1} fill="var(--color-ink-300)" opacity={0.45} />
+      <div className="ct-mini">
+        <div ref={containerRef}>
+          <svg viewBox={`0 0 ${miniWidth} 50`} preserveAspectRatio="none" role="listbox" aria-label="Kompakte Zeitleiste">
+            <rect x={0} y={12} width={miniWidth} height={3} rx={1} fill="#b9c9c4"/>
             {scale.segments.map(segment => (
-              <rect
-                key={segment.id}
-                x={segment.ratioStart * miniWidth}
-                y={6}
+              <rect key={segment.id} x={segment.ratioStart * miniWidth} y={10}
                 width={Math.max(1, (segment.ratioEnd - segment.ratioStart) * miniWidth)}
-                height={6}
-                rx={2}
-                fill={phaseTint(segment.themeId, themeOptions)}
-                opacity={0.72}
-              />
+                height={7} rx={2} fill={phaseTint(segment.themeId, themeOptions)}/>
             ))}
-            {layoutItems.map(item => {
-              const x = scale.ratioForYear(item.startYear) * miniWidth;
-              const x2 = scale.ratioForYear(item.endYear) * miniWidth;
+            {labels.map(year => {
+              const x = xFor(year);
+              return <g key={year} aria-hidden="true">
+                <path d={`M${x} 19v6`} stroke="#84968e"/>
+                <text x={x} y={42} textAnchor={x < 19 ? 'start' : x > miniWidth - 19 ? 'end' : 'middle'}>
+                  {formatYear(year)}
+                </text>
+              </g>;
+            })}
+            {zoom > 1 && <rect x={miniViewStartX} y={1} width={Math.max(5, miniViewWidth)}
+              height={25} rx={3} fill="none" stroke="var(--color-burgundy-500)" strokeWidth={1.5}/>}
+            {[...layoutItems].sort((a, b) => Number(a.isInstant) - Number(b.isInstant)).map(item => {
+              const x = xFor(item.startYear);
+              const x2 = xFor(item.endYear);
               const isSelected = item.event.id === selectedEventId;
-              const isVisibleByTime = visibleEventIds.has(item.event.id);
-              const option = dominantThemeOption(item.event, themeOptions, lang);
-              const itemWidth = item.isInstant ? 3.6 : Math.max(3.6, x2 - x);
-              const hitX = Math.max(0, (item.isInstant ? x - 6 : x - 4));
-              const hitWidth = Math.min(miniWidth - hitX, Math.max(12, itemWidth + 8));
-              const label = loc(item.event.title);
+              const visible = visibleEventIds.has(item.event.id);
+              const color = isSelected ? 'var(--ct-wine)' : dominantThemeOption(item.event, themeOptions, lang).color;
+              const label = loc(item.event.title) + ', ' + formatYear(item.startYear);
+              const hitX = Math.max(0, x - 11);
               return (
-                <g
-                  key={item.event.id}
-                  role="option"
-                  aria-selected={isSelected}
-                  aria-label={`${label}, ${formatYear(item.startYear)}`}
-                  tabIndex={isVisibleByTime ? 0 : -1}
-                  style={{ cursor: isVisibleByTime ? 'pointer' : 'default' }}
-                  onClick={() => isVisibleByTime && selectEvent(item.event.id, { origin: 'timeline' })}
+                <g key={item.event.id} role="option" aria-selected={isSelected} aria-label={label}
+                  tabIndex={visible ? 0 : -1} aria-disabled={!visible}
+                  style={{ cursor: visible ? 'pointer' : 'default', pointerEvents: visible ? 'auto' : 'none' }}
+                  onClick={() => visible && selectEvent(item.event.id, { origin: 'timeline' })}
                   onKeyDown={event => {
-                    if (!isVisibleByTime) return;
-                    if (event.key === 'Enter' || event.key === ' ') {
+                    if (visible && (event.key === 'Enter' || event.key === ' ')) {
                       event.preventDefault();
                       selectEvent(item.event.id, { origin: 'timeline' });
                     }
                   }}
-                  onMouseEnter={() => hoverEvent(isVisibleByTime ? item.event.id : null)}
+                  onMouseEnter={() => hoverEvent(visible ? item.event.id : null)}
                   onMouseLeave={() => hoverEvent(null)}
-                  onFocus={() => hoverEvent(isVisibleByTime ? item.event.id : null)}
-                  onBlur={() => hoverEvent(null)}
-                >
-                  <rect x={hitX} y={0} width={hitWidth} height={18} fill="transparent" />
-                  <rect
-                    x={item.isInstant ? x - 1.8 : x}
-                    y={isSelected ? 2 : 5}
-                    width={itemWidth}
-                    height={isSelected ? 14 : 8}
-                    rx={1.8}
-                    fill={isSelected ? 'var(--color-burgundy-600)' : option.color}
-                    opacity={isSelected ? 1 : isVisibleByTime ? 0.82 : 0.22}
-                  />
+                  onFocus={() => hoverEvent(visible ? item.event.id : null)}
+                  onBlur={() => hoverEvent(null)}>
+                  <title>{label}</title>
+                  <rect x={hitX} y={0} width={Math.min(miniWidth - hitX, Math.max(22, x2 - x + 12))}
+                    height={46} fill="transparent"/>
+                  {isSelected && <path d={`M${x - 5} 30l5-6 5 6Z`} fill={color}/>}
+                  <rect x={item.isInstant ? x - 4.5 : x} y={isSelected ? 3 : 7}
+                    width={item.isInstant ? 9 : Math.max(7, x2 - x)} height={isSelected ? 21 : 13}
+                    rx={item.isInstant ? 5 : 3} stroke={isSelected ? color : '#fff'} strokeWidth={1.4}
+                    fill={color} opacity={visible ? 1 : .22}/>
                 </g>
               );
             })}
-            {zoom > 1 && (
-              <rect
-                x={Math.max(0, (-panX / innerWidth) * miniWidth)}
-                y={1}
-                width={Math.max(5, Math.min(miniWidth / zoom, miniWidth))}
-                height={16}
-                rx={3}
-                fill="none"
-                stroke="var(--color-burgundy-500)"
-                strokeWidth={1.5}
-              />
-            )}
           </svg>
         </div>
       </div>
     );
   }
 
+  // Phase boundaries can end and begin at the same x position. Keep a single readable label.
+  const labelledTicks = new Set<number>();
+  let lastLabel = Infinity;
+  for (const tick of ticks.slice().reverse()) {
+    if (!tick.major) continue;
+    const x = yearToX(tick.year);
+    if (x < 0 || x > width) continue;
+    const center = clamp(x, 21, width - 21);
+    if (lastLabel - center < 50) continue;
+    lastLabel = center;
+    labelledTicks.add(tick.year);
+  }
+
   return (
-    <div className="h-full min-h-0 flex flex-col bg-transparent">
+    <div className="ct-time-full h-full min-h-0 flex flex-col bg-transparent">
       <div className="shrink-0 border-b border-white/40 bg-white/16 px-3 py-2 text-xs text-ink-500 backdrop-blur-[2px]">
         <div className="flex min-w-0 flex-wrap items-center gap-2 md:flex-nowrap">
           <span className="shrink-0 font-serif text-sm italic text-ink-700">Zeitleiste</span>
@@ -712,8 +714,7 @@ export function TimelineView({ density = 'full', onContentHeightChange }: Timeli
           {ticks.map(tick => {
             const x = yearToX(tick.year);
             if (x < -60 || x > width + 60) return null;
-            const labelX = clamp(x, 24, width - 24);
-            const labelAnchor = x < 24 ? 'start' : x > width - 24 ? 'end' : 'middle';
+            const labelX = clamp(x, 21, width - 21);
             return (
               <g key={`${tick.year}-${tick.major ? 'M' : 'm'}`}>
                 <line
@@ -726,13 +727,13 @@ export function TimelineView({ density = 'full', onContentHeightChange }: Timeli
                   strokeDasharray={tick.major ? '2,5' : undefined}
                   opacity={tick.major ? 0.55 : 0.65}
                 />
-                {tick.major && (
+                {labelledTicks.has(tick.year) && (
                   <text
                     x={labelX}
                     y={PHASE_HEIGHT + 22}
-                    textAnchor={labelAnchor}
+                    textAnchor="middle"
                     fill="var(--color-ink-600)"
-                    style={{ fontSize: 11, fontFamily: 'var(--font-sans)', fontWeight: 700 }}
+                    style={{ fontSize: 12, fontFamily: 'var(--font-sans)', fontWeight: 650 }}
                   >
                     {formatYear(tick.year)}
                   </text>
@@ -798,7 +799,6 @@ export function TimelineView({ density = 'full', onContentHeightChange }: Timeli
                 label={loc(item.event.title)}
                 certainty={eventCertainty(item.event)}
                 sourceCount={item.event.sources?.length ?? 0}
-                maxX={width}
                 onSelect={() => selectEvent(item.event.id, { origin: 'timeline' })}
                 onHover={(hovered) => {
                   hoverEvent(hovered ? item.event.id : null);
@@ -846,7 +846,6 @@ function TimelineEventShape({
   label,
   certainty,
   sourceCount,
-  maxX,
   onSelect,
   onHover,
 }: {
@@ -865,14 +864,15 @@ function TimelineEventShape({
   label: string;
   certainty: CertaintyLevel;
   sourceCount: number;
-  maxX: number;
   onSelect: () => void;
   onHover: (hovered: boolean) => void;
 }) {
   const interactive = visibleByTime;
   const opacity = focusMuted ? 0.28 : visibleByTime ? 1 : 0.22;
   const strokeDasharray = certainty === 'certain' ? undefined : '4,3';
-  const showLabel = selected || hovered || focused || (!item.isInstant && width > 138);
+  const sourceBadge = sourceCount > 0 && width > 52;
+  const titleSpace = width - (order != null ? 36 : 18) - (sourceBadge ? 28 : 0);
+  const showLabel = titleSpace >= 55;
   const fill = selected
     ? palette.strong
     : focused
@@ -883,7 +883,7 @@ function TimelineEventShape({
     ? '#fffdfa'
     : palette.strong;
   const stroke = selected ? 'var(--color-ink-800)' : focused ? '#b46c1f' : palette.stroke;
-  const textColor = focused && !selected ? '#5d4319' : item.isInstant && !selected ? palette.stroke : 'white';
+  const textColor = (focused || hovered) && !selected ? '#5d4319' : item.isInstant && !selected ? palette.stroke : 'white';
 
   const handleKeyDown = (event: React.KeyboardEvent<SVGGElement>) => {
     if (!interactive) return;
@@ -900,9 +900,6 @@ function TimelineEventShape({
   };
 
   if (item.isInstant) {
-    const labelWidth = Math.min(Math.max(label.length * 6.2 + 18, 88), 260);
-    const labelX = x + 14;
-    const safeLabelX = Math.min(Math.max(labelX, 4), Math.max(4, maxX - labelWidth - 4));
     return (
       <g
         role="button"
@@ -919,6 +916,7 @@ function TimelineEventShape({
         onFocus={() => onHover(true)}
         onBlur={() => onHover(false)}
       >
+        <circle cx={x} cy={y + LANE_HEIGHT / 2} r={16} fill="transparent"/>
         <line x1={x} y1={TOP_PADDING - 4} x2={x} y2={y + LANE_HEIGHT / 2 - 10} stroke={palette.stroke} strokeWidth={1} opacity={0.38} />
         <circle cx={x} cy={y + LANE_HEIGHT / 2} r={selected ? 10 : focused ? 9.6 : hovered ? 9 : 8} fill={fill} stroke={stroke} strokeWidth={selected ? 2.2 : focused ? 2.4 : 1.7} strokeDasharray={strokeDasharray} />
         <circle cx={x} cy={y + LANE_HEIGHT / 2} r={3.4} fill={selected ? 'white' : palette.stroke} />
@@ -927,14 +925,7 @@ function TimelineEventShape({
             {order}
           </text>
         )}
-        {showLabel && (
-          <g>
-            <rect x={safeLabelX} y={y + 4} width={labelWidth} height={22} rx={4} fill="white" stroke={palette.stroke} strokeOpacity={0.35} />
-            <text x={safeLabelX + 9} y={y + 19} fill={palette.stroke} style={{ fontSize: 11, fontWeight: 650, fontFamily: 'var(--font-sans)' }}>
-              {clipText(label, Math.floor((labelWidth - 18) / 6.2))}
-            </text>
-          </g>
-        )}
+
       </g>
     );
   }
@@ -990,11 +981,11 @@ function TimelineEventShape({
       )}
       {showLabel && (
         <text x={x + (order != null ? 28 : 10)} y={y + LANE_HEIGHT / 2 + 4} fill={textColor} style={{ fontSize: 11, fontWeight: 650, fontFamily: 'var(--font-sans)' }}>
-          {clipText(label, Math.floor((Math.max(x2 - x, MIN_SPAN_WIDTH) - (order != null ? 36 : 18)) / 6.4))}
+          {clipText(label, Math.floor(titleSpace / 7.4))}
         </text>
       )}
-      {sourceCount > 0 && Math.max(x2 - x, MIN_SPAN_WIDTH) > 48 && (
-        <text x={x + Math.max(x2 - x, MIN_SPAN_WIDTH) - 9} y={y + LANE_HEIGHT / 2 + 4} textAnchor="end" fill="white" opacity={0.82} style={{ fontSize: 10, fontWeight: 700, fontFamily: 'var(--font-sans)' }}>
+      {sourceBadge && (
+        <text x={x + Math.max(x2 - x, MIN_SPAN_WIDTH) - 9} y={y + LANE_HEIGHT / 2 + 4} textAnchor="end" fill={textColor} opacity={0.94} style={{ fontSize: 10, fontWeight: 700, fontFamily: 'var(--font-sans)' }}>
           Q{sourceCount}
         </text>
       )}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AtlasIcon } from '../layout/AtlasIcon.js';
 import { createPortal } from 'react-dom';
 import maplibregl from 'maplibre-gl';
 import {
@@ -7,19 +8,16 @@ import {
   type MapStyleOption,
 } from '../../lib/mapStyle.js';
 import { useChronotopStore } from '../../store/useChronotopStore.js';
-import { isEventInTimeRange, sortEventsByDate, eventMatchesSearch, isPlaceValidInRange } from '../../lib/timelineUtils.js';
+import { isPointPlace, useVisibleAtlas } from '../../hooks/useVisibleAtlas.js';
+import { isPlaceValidInRange } from '../../lib/timelineUtils.js';
 import { eventMatchesAnalysisFocus, movementMatchesAnalysisFocus } from '../../lib/analysisFocus.js';
 import {
-  buildThemeOptions,
   certaintyLabel,
   classifyMovementKind,
   classifyVisualKind,
-  eventMatchesTheme,
   geometryHint,
   movementColor,
   movementKindLabel,
-  movementMatchesTheme,
-  placeMatchesTheme,
   visualPalette,
   type MovementVisualKind,
 } from '../../lib/themeFilters.js';
@@ -36,6 +34,7 @@ export interface MapNote {
 
 interface MapViewProps {
   notes?: MapNote[];
+  onEventChoices?: (ids: string[]) => void;
   onMapClick?: (lngLat: { lng: number; lat: number }) => void;
   drawMode?: 'polygon' | 'movement' | null;
   drawPoints?: number[][];
@@ -100,6 +99,7 @@ function NoteMarker({ map, note }: { map: maplibregl.Map; note: MapNote }) {
   const [host] = useState(() => {
     const node = document.createElement('div');
     node.setAttribute('role', 'presentation');
+    if (note.id === 'selection') node.style.pointerEvents = 'none';
     return node;
   });
   useEffect(() => {
@@ -109,7 +109,7 @@ function NoteMarker({ map, note }: { map: maplibregl.Map; note: MapNote }) {
   return createPortal(note.content, host);
 }
 
-export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }: MapViewProps) {
+export function MapView({ notes, onEventChoices, onMapClick, drawMode, drawPoints, onDrawClick }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const mapLoadedRef = useRef(false);
@@ -117,6 +117,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
   const hoverPopupRef = useRef<maplibregl.Popup | null>(null);
   const hasFittedRef = useRef(false);
   const handledFocusRequestRef = useRef(0);
+  const handledSelection = useRef(-1);
   const handledAnalysisFocusRequestRef = useRef(0);
   const styleControlRef = useRef<MapStyleSwitcherControl | null>(null);
   const fullscreenControlRef = useRef<MapFullscreenToggleControl | null>(null);
@@ -135,8 +136,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
   const analysisFocus = useChronotopStore(s => s.analysisFocus);
   const analysisFocusMapRequest = useChronotopStore(s => s.analysisFocusMapRequest);
   const timeFilter = useChronotopStore(s => s.timeFilter);
-  const themeFilter = useChronotopStore(s => s.themeFilter);
-  const searchQuery = useChronotopStore(s => s.searchQuery);
+  const { mappedEvents, standalone, visibleMovements } = useVisibleAtlas();
   const selectEvent = useChronotopStore(s => s.selectEvent);
   const hoverEvent = useChronotopStore(s => s.hoverEvent);
   const noteMapInteraction = useChronotopStore(s => s.noteMapInteraction);
@@ -147,6 +147,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
   const fullscreen = useChronotopStore(s => s.fullscreen);
   const setFullscreen = useChronotopStore(s => s.setFullscreen);
 
+  const [layoutVersion, setLayoutVersion] = useState(0);
   const [styleVersion, setStyleVersion] = useState(0);
   const [basemapStatus, setBasemapStatus] = useState<'ready' | 'fallback' | 'unavailable'>('ready');
   const [basemapRetry, setBasemapRetry] = useState(0);
@@ -161,6 +162,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
   const programmaticCameraTimerRef = useRef<number | null>(null);
 
   function runProgrammaticCamera(map: maplibregl.Map, move: () => void) {
+    map.stop();
     programmaticCameraRef.current = true;
     if (programmaticCameraTimerRef.current) {
       window.clearTimeout(programmaticCameraTimerRef.current);
@@ -175,7 +177,6 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
       }
     };
     try {
-      map.stop();
       map.once('moveend', finish);
       move();
       programmaticCameraTimerRef.current = window.setTimeout(finish, 1400);
@@ -183,10 +184,6 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
       finish();
     }
   }
-  const themeOptions = useMemo(
-    () => buildThemeOptions(events, places, movements, concepts, i18n.language),
-    [events, places, movements, concepts],
-  );
   const eventById = useMemo(() => new Map(events.map(event => [event.id, event])), [events]);
   const focusedEventIds = useMemo(() => {
     if (!analysisFocus) return new Set<string>();
@@ -234,7 +231,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
     (window as any).__chronotopMap = map;
     map.on('style.load', () => {
       mapLoadedRef.current = true;
-      installCustomLayers(map, selectEvent);
+      installCustomLayers(map);
       setStyleVersion(v => v + 1);
     });
 
@@ -258,7 +255,13 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
         setBasemapStatus('unavailable');
       }
     });
-    const ro = new ResizeObserver(() => mapRef.current?.resize());
+    // Resize the live canvas immediately. Reframe once, after a panel change or rotation settles.
+    let resizeTimer = 0;
+    const ro = new ResizeObserver(() => {
+      map.resize();
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => setLayoutVersion(v => v + 1), 120);
+    });
     ro.observe(containerRef.current);
 
     return () => {
@@ -266,6 +269,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
         window.clearTimeout(programmaticCameraTimerRef.current);
         programmaticCameraTimerRef.current = null;
       }
+      window.clearTimeout(resizeTimer);
       ro.disconnect();
       map.remove();
       mapRef.current = null;
@@ -310,17 +314,18 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
         onDrawClick(ll);
         return;
       }
-      const feature = findClickableFeature(map, e.point);
-      const eventId = feature ? String(feature.properties?.eventId ?? '') : '';
-      if (eventId) {
-        selectEvent(eventId, { origin: 'map' });
+      const hits = findEventHits(map, e.point);
+      if (hits.length) {
+        hoverPopupRef.current?.remove();
+        if (hits.length > 1 && onEventChoices) onEventChoices(hits);
+        else selectEvent(hits[0], { origin: 'map' });
         return;
       }
       if (onMapClick) onMapClick(ll);
     };
     map.on('click', handler);
     return () => { map.off('click', handler); };
-  }, [onMapClick, drawMode, onDrawClick, selectEvent]);
+  }, [onMapClick, drawMode, onDrawClick, selectEvent, onEventChoices]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -331,8 +336,8 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const pauseAutoFollow = () => {
-      if (programmaticCameraRef.current) return;
+    const pauseAutoFollow = (e: { originalEvent?: unknown }) => {
+      if (!e.originalEvent || programmaticCameraRef.current) return;
       noteMapInteraction();
     };
     map.on('dragstart', pauseAutoFollow);
@@ -354,18 +359,11 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
     markersRef.current.clear();
 
     const lang = i18n.language;
-    const sortedEvents = sortEventsByDate(events).filter(e =>
-      e.place
-      && isEventInTimeRange(e, timeFilter.from, timeFilter.to)
-      && eventMatchesSearch(e, searchQuery)
-      && eventMatchesTheme(e, themeFilter, lang)
-    );
-    const eventPlaceIds = new Set(sortedEvents.map(e => e.placeId));
-
+    const sortedEvents = mappedEvents;
     const eventFeatures = sortedEvents
       .filter(e =>
         e.place?.geometry
-        && showShapes
+        && (isPointPlace(e.place) ? showMarkers : showShapes)
         && isPlaceValidInRange(e.place.validFrom, e.place.validTo, timeFilter.from, timeFilter.to)
       )
       .map((event, i) => {
@@ -393,15 +391,8 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
         };
       });
 
-    const standaloneFeatures = places
-      .filter(place =>
-        place.geometry
-        && showShapes
-        && !eventPlaceIds.has(place.id)
-        && isPlaceValidInRange(place.validFrom, place.validTo, timeFilter.from, timeFilter.to)
-        && placeMatchesSearch(place, searchQuery, lang)
-        && placeMatchesTheme(place, themeFilter, lang)
-      )
+    const standaloneFeatures = standalone
+      .filter(place => place.geometry && (isPointPlace(place) ? showMarkers : showShapes))
       .map((place, i) => {
         const placeName = localized(place.name, lang);
         return {
@@ -440,14 +431,8 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
         if (!event.place || event.place.geometry) return;
         addEventMarker(map, event, index + 1, lang);
       });
-      places
-        .filter(place =>
-          !eventPlaceIds.has(place.id)
-          && !place.geometry
-          && isPlaceValidInRange(place.validFrom, place.validTo, timeFilter.from, timeFilter.to)
-          && placeMatchesSearch(place, searchQuery, lang)
-          && placeMatchesTheme(place, themeFilter, lang)
-        )
+      standalone
+        .filter(place => !place.geometry)
         .forEach(place => addStandalonePlaceMarker(map, place, lang));
     }
   }
@@ -587,7 +572,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
     else map.once('style.load', run);
     return () => { map.off('style.load', run); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, places, selectedEventId, timeFilter, searchQuery, showMarkers, showShapes, themeFilter, styleVersion, analysisFocus, focusedEventIds]);
+  }, [mappedEvents, standalone, selectedEventId, timeFilter, showMarkers, showShapes, styleVersion, analysisFocus, focusedEventIds]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -609,10 +594,17 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
     const isExplicitFocusRequest = mapFocusRequest !== handledFocusRequestRef.current;
     if (!isExplicitFocusRequest && selectionOrigin === 'map') return;
     const isSelectionFromPanel = selectionOrigin !== null && selectionOrigin !== 'map';
-    if (!isExplicitFocusRequest && !isSelectionFromPanel && mapFollowMode === 'paused') return;
+    const changed = selectionRevision !== handledSelection.current;
+    if (!isExplicitFocusRequest && mapFollowMode === 'paused' && !changed) return;
     const event = events.find(e => e.id === selectedEventId);
     if (!event?.place) return;
+    handledSelection.current = selectionRevision;
     handledFocusRequestRef.current = mapFocusRequest;
+    if (changed && isSelectionFromPanel && mapFollowMode === 'paused') {
+      useChronotopStore.getState().resumeMapFollow();
+      return;
+    }
+    map.resize();
 
     // Keep an investigation's related places in view, even when the atlas
     // event itself is only attached to one of them.
@@ -636,12 +628,12 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
 
     revealSelectedEvent(map, event, movementCoords, {
       force: isExplicitFocusRequest || isSelectionFromPanel,
-      routeMaxZoom: /deport|killesberg|nordbahnhof|riga|theresienstadt/i.test(routeText) ? 11 : 10,
+      routeMaxZoom: /deport|killesberg|nordbahnhof|riga|theresienstadt/i.test(routeText) ? 11 : 15,
       move: action => runProgrammaticCamera(map, action),
     });
   // Selection should move the camera only by origin-aware rules; filtering or layer toggles should not yank the view away.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedEventId, selectionRevision, selectionOrigin, mapFollowMode, mapFocusRequest, events, movements, styleVersion, notes]);
+  }, [selectedEventId, selectionRevision, selectionOrigin, mapFollowMode, mapFocusRequest, events, movements, styleVersion, notes, layoutVersion]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -666,28 +658,38 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
     });
   }, [analysisFocus, analysisFocusMapRequest, eventById, events, focusedEventIds, movements]);
 
+  function fitOverview(map: maplibregl.Map, animate: boolean) {
+    const bounds = new maplibregl.LngLatBounds();
+    for (const event of events) if (event.place) extendBoundsWithPlace(bounds, event.place);
+    for (const place of places) extendBoundsWithPlace(bounds, place);
+    if (bounds.isEmpty()) return;
+    const rect = map.getContainer().getBoundingClientRect();
+    const padding = clampRevealPadding(rect, { top: 66, right: 60, left: 44, bottom: 42 });
+    runProgrammaticCamera(map, () => {
+      map.fitBounds(bounds, { padding, duration: animate ? 450 : 0, maxZoom: maxZoomForBounds(bounds) });
+      hasFittedRef.current = true;
+    });
+  }
+
+  useEffect(() => { hasFittedRef.current = false; }, [currentModule?.id]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || hasFittedRef.current || (events.length === 0 && places.length === 0)) return;
 
     const fit = () => {
       if (hasFittedRef.current) return;
-      const bounds = new maplibregl.LngLatBounds();
-      const eventPlaces = events.filter(e => e.place).map(e => e.place!);
-      [...eventPlaces, ...places].forEach(place => extendBoundsWithPlace(bounds, place));
-      if (bounds.isEmpty()) return;
-      try {
-        runProgrammaticCamera(map, () => {
-          map.fitBounds(bounds, { padding: 58, duration: 0, maxZoom: maxZoomForBounds(bounds) });
-        });
+      if (selectedEventId && events.some(e => e.id === selectedEventId && e.place)) {
         hasFittedRef.current = true;
-      } catch { /* map not ready */ }
+        return;
+      }
+      fitOverview(map, false);
     };
 
     if (mapLoadedRef.current) fit();
     else map.once('style.load', fit);
     return () => { map.off('style.load', fit); };
-  }, [events, places]);
+  }, [events, places, selectedEventId]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -697,9 +699,9 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
       const src = map.getSource(MOVEMENT_SOURCE) as maplibregl.GeoJSONSource | undefined;
       if (!src) return;
       const features = showMovements
-        ? movements.filter(mv => movementMatchesTheme(mv, themeFilter, eventById.get(mv.eventId ?? ''), i18n.language)).flatMap((mv, i) => {
+        ? visibleMovements.flatMap((mv, i) => {
             const visualKind = classifyMovementKind(mv);
-            const color = mv.color || movementColor(visualKind);
+            const color = mv.eventId && mv.eventId === selectedEventId ? '#842e32' : mv.color || movementColor(visualKind);
             const focusMatch = movementMatchesAnalysisFocus(mv, eventById.get(mv.eventId ?? ''), analysisFocus);
             const line = {
               type: 'Feature' as const,
@@ -727,7 +729,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
     else map.once('style.load', render);
     return () => { map.off('style.load', render); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [movements, showMovements, themeFilter, styleVersion, eventById, analysisFocus]);
+  }, [visibleMovements, showMovements, selectedEventId, styleVersion, eventById, analysisFocus]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -760,9 +762,20 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
     return () => { map.off('style.load', apply); };
   }, [drawPoints, styleVersion]);
 
+  const selectedIndex = mappedEvents.findIndex(event => event.id === selectedEventId);
+  const selectedPlace = mappedEvents[selectedIndex]?.place;
+  const returnToSelection = !!selectedPlace && mapFollowMode === 'paused';
+  const point = selectedPlace?.geometry?.type === 'Point' ? selectedPlace.geometry.coordinates : null;
+
   return (
     <div className="chronotop-map-stage relative h-full w-full">
       <div ref={containerRef} className="w-full h-full" />
+      {mapRef.current && onEventChoices && !notes?.length && showMarkers && isLngLatPair(point) && (
+        <NoteMarker map={mapRef.current} note={{
+          id: 'selection', lng: point[0], lat: point[1],
+          content: <span className="ct-map-number" aria-hidden="true"><b>{selectedIndex + 1}</b></span>,
+        }}/>
+      )}
       {mapRef.current && notes?.map(note => <NoteMarker key={note.id} map={mapRef.current!} note={note} />)}
       {basemapStatus !== 'ready' && (
         <div role="status" style={{ bottom: `calc(var(--chronotop-map-scale-bottom, 5rem) + 2rem)` }} className="absolute left-3 right-3 z-50 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 shadow sm:right-auto sm:max-w-sm">
@@ -774,7 +787,19 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
           </button>
         </div>
       )}
-      {selectedEventId && mapFollowMode === 'paused' && (
+      {onEventChoices ? (
+        <button type="button" className="ct-view-action"
+          title={returnToSelection ? 'Ausgewähltes Ereignis im Kartenausschnitt zeigen' : 'Alle Orte des Moduls zeigen'}
+          onClick={() => {
+            if (returnToSelection) return requestMapFocus();
+            if (!mapRef.current) return;
+            noteMapInteraction();
+            fitOverview(mapRef.current, true);
+          }}>
+          <AtlasIcon name={returnToSelection ? 'target' : 'map'} size={17}/>
+          {returnToSelection ? 'Zur Auswahl' : 'Kartenübersicht'}
+        </button>
+      ) : selectedEventId && mapFollowMode === 'paused' && (
         <button
           type="button"
           onClick={requestMapFocus}
@@ -787,7 +812,7 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
     </div>
   );
 
-  function installCustomLayers(map: maplibregl.Map, selectEvent: (id: string | null, options?: { origin: 'map' }) => void) {
+  function installCustomLayers(map: maplibregl.Map) {
     if (!map.getSource(SHAPE_SOURCE)) {
       map.addSource(SHAPE_SOURCE, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     }
@@ -1128,14 +1153,6 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
         hoverEvent(null);
         hoverPopupRef.current?.remove();
       };
-      const onShapeClick = (e: maplibregl.MapLayerMouseEvent) => {
-        const f = e.features?.[0];
-        const eid = String(f?.properties?.eventId ?? '');
-        if (eid) {
-          (e as any).preventDefault?.();
-          selectEvent(eid, { origin: 'map' });
-        }
-      };
       map.on('mousemove', SHAPE_FILL_LAYER, onMove);
       map.on('mousemove', SHAPE_OUTLINE_LAYER, onMove);
       map.on('mousemove', SHAPE_LINE_CASING_LAYER, onMove);
@@ -1152,14 +1169,6 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
       map.on('mouseleave', SHAPE_SCHEMATIC_LINE_LAYER, onLeave);
       map.on('mouseleave', SHAPE_POINT_HALO_LAYER, onLeave);
       map.on('mouseleave', SHAPE_POINT_LAYER, onLeave);
-      map.on('click', SHAPE_FILL_LAYER, onShapeClick);
-      map.on('click', SHAPE_OUTLINE_LAYER, onShapeClick);
-      map.on('click', SHAPE_LINE_CASING_LAYER, onShapeClick);
-      map.on('click', SHAPE_LINE_LAYER, onShapeClick);
-      map.on('click', SHAPE_SCHEMATIC_LINE_CASING_LAYER, onShapeClick);
-      map.on('click', SHAPE_SCHEMATIC_LINE_LAYER, onShapeClick);
-      map.on('click', SHAPE_POINT_HALO_LAYER, onShapeClick);
-      map.on('click', SHAPE_POINT_LAYER, onShapeClick);
       map.on('mouseenter', SHAPE_FILL_LAYER, () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', SHAPE_FILL_LAYER, () => { map.getCanvas().style.cursor = ''; });
       map.on('mouseenter', SHAPE_OUTLINE_LAYER, () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -1370,23 +1379,12 @@ export function MapView({ notes, onMapClick, drawMode, drawPoints, onDrawClick }
         hoverPopupRef.current.setLngLat(e.lngLat).setHTML(html).addTo(map);
       };
       const onMvLeave = () => { hoverPopupRef.current?.remove(); };
-      const onMvClick = (e: maplibregl.MapLayerMouseEvent) => {
-        const f = e.features?.[0];
-        const eid = String(f?.properties?.eventId ?? '');
-        if (eid) {
-          (e as any).preventDefault?.();
-          selectEvent(eid, { origin: 'map' });
-        }
-      };
       map.on('mousemove', MOVEMENT_LINE_LAYER, onMvMove);
       map.on('mousemove', MOVEMENT_SCHEMATIC_LINE_LAYER, onMvMove);
       map.on('mousemove', MOVEMENT_NODE_LAYER, onMvMove);
       map.on('mouseleave', MOVEMENT_LINE_LAYER, onMvLeave);
       map.on('mouseleave', MOVEMENT_SCHEMATIC_LINE_LAYER, onMvLeave);
       map.on('mouseleave', MOVEMENT_NODE_LAYER, onMvLeave);
-      map.on('click', MOVEMENT_LINE_LAYER, onMvClick);
-      map.on('click', MOVEMENT_SCHEMATIC_LINE_LAYER, onMvClick);
-      map.on('click', MOVEMENT_NODE_LAYER, onMvClick);
       map.on('mouseenter', MOVEMENT_LINE_LAYER, () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', MOVEMENT_LINE_LAYER, () => { map.getCanvas().style.cursor = ''; });
       map.on('mouseenter', MOVEMENT_SCHEMATIC_LINE_LAYER, () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -1619,15 +1617,21 @@ function revealSelectedEvent(
 
   if (!options.force && isScreenBoundsVisible(map, coords, revealPadding)) return;
 
+  // easeTo keeps padding across future fitBounds calls. An offset centers
+  // a point in the usable area without shrinking the next route twice.
+  const offset: [number, number] = [
+    (revealPadding.left - revealPadding.right) / 2,
+    (revealPadding.top - revealPadding.bottom) / 2,
+  ];
   if (coords.length === 1) {
     const targetZoom = options.force
-      ? Math.max(map.getZoom(), 13)
+      ? Math.max(map.getZoom(), 14.5)
       : Math.max(map.getZoom(), 11.8);
     options.move(() => {
       map.easeTo({
         center: coords[0],
         zoom: targetZoom,
-        padding: revealPadding,
+        offset,
         duration: options.force ? 640 : 480,
         essential: true,
       });
@@ -1647,7 +1651,7 @@ function revealSelectedEvent(
       map.easeTo({
         center: bounds.getCenter(),
         zoom: map.getZoom(),
-        padding: revealPadding,
+        offset,
         duration: 500,
         essential: true,
       });
@@ -1795,9 +1799,9 @@ function safeScreenArea(
   };
 }
 
-function findClickableFeature(map: maplibregl.Map, point: maplibregl.PointLike): maplibregl.MapGeoJSONFeature | null {
+function findEventHits(map: maplibregl.Map, point: maplibregl.PointLike): string[] {
   const layers = INTERACTIVE_LAYER_PRIORITY.filter(layer => !!map.getLayer(layer));
-  if (layers.length === 0) return null;
+  if (layers.length === 0) return [];
   const p = normalizeScreenPoint(point);
   const bbox: [[number, number], [number, number]] = [
     [p.x - MAP_HIT_TEST_PADDING, p.y - MAP_HIT_TEST_PADDING],
@@ -1805,11 +1809,12 @@ function findClickableFeature(map: maplibregl.Map, point: maplibregl.PointLike):
   ];
   const features = map.queryRenderedFeatures(bbox, { layers })
     .filter(feature => String(feature.properties?.eventId ?? ''));
-  if (features.length === 0) return null;
-  return features.sort((a, b) =>
+  features.sort((a, b) =>
     layerPriority(a.layer.id) - layerPriority(b.layer.id)
     || featureDistanceToPoint(map, a, p) - featureDistanceToPoint(map, b, p)
-  )[0] ?? null;
+  );
+  // One event may have a shape, a route and several stops at this location.
+  return [...new Set(features.map(feature => String(feature.properties.eventId)))];
 }
 
 function layerPriority(layerId: string): number {
@@ -1922,15 +1927,6 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
-function placeMatchesSearch(place: Place, query: string, lang: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return [
-    localized(place.name, lang),
-    place.description ? localized(place.description, lang) : '',
-    place.wikidataId ?? '',
-  ].some(value => value.toLowerCase().includes(q));
-}
 
 function movementNodeFeatures(
   movement: { id: string; eventId?: string | null; name?: string; description?: string; coordinates: number[][] },

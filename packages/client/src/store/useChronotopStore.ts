@@ -96,6 +96,7 @@ interface ChronotopState {
   hoveredEventId: string | null;
   mapFollowMode: MapFollowMode;
   mapFocusRequest: number;
+  mapInstance: number;
   analysisFocus: AnalysisFocus | null;
   analysisFocusMapRequest: number;
   mapUserInteractionAt: number | null;
@@ -122,6 +123,7 @@ interface ChronotopState {
   hoverEvent: (id: string | null) => void;
   noteMapInteraction: () => void;
   requestMapFocus: () => void;
+  reloadMap: () => void;
   setAnalysisFocus: (focus: AnalysisFocus | null) => void;
   requestAnalysisFocusMapFit: () => void;
   resumeMapFollow: () => void;
@@ -175,6 +177,7 @@ export const useChronotopStore = create<ChronotopState>((set, get) => ({
   hoveredEventId: null,
   mapFollowMode: 'auto',
   mapFocusRequest: 0,
+  mapInstance: 0,
   analysisFocus: null,
   analysisFocusMapRequest: 0,
   mapUserInteractionAt: null,
@@ -227,6 +230,8 @@ export const useChronotopStore = create<ChronotopState>((set, get) => ({
       analysisFocusMapRequest: 0,
       // Der URL-Hook setzt Zeitfilter; ein asynchroner Datenabruf darf sie nicht löschen.
       themeFilter: [],
+      searchQuery: s.currentModuleId === moduleId ? s.searchQuery : '',
+      mapLayerVisibility: s.currentModuleId === moduleId ? s.mapLayerVisibility : { markers: true, shapes: true, movements: true },
       demoDraftDirty: false,
     }));
   },
@@ -257,6 +262,11 @@ export const useChronotopStore = create<ChronotopState>((set, get) => ({
   })),
   hoverEvent: (id) => set({ hoveredEventId: id }),
   noteMapInteraction: () => set({ mapFollowMode: 'paused', mapUserInteractionAt: Date.now() }),
+  reloadMap: () => set(s => ({
+    mapInstance: s.mapInstance + 1,
+    mapFollowMode: 'auto',
+    mapFocusRequest: s.mapFocusRequest + 1,
+  })),
   requestMapFocus: () => set(s => ({ mapFollowMode: 'auto', mapFocusRequest: s.mapFocusRequest + 1 })),
   setAnalysisFocus: (focus) => set({ analysisFocus: focus }),
   requestAnalysisFocusMapFit: () => set(s => ({ analysisFocusMapRequest: s.analysisFocusMapRequest + 1 })),

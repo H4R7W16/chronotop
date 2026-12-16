@@ -1,3 +1,5 @@
+import { isStaticDemo } from '../../config.js';
+import { LocalEventNote } from './LocalEventNote.js';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChronotopStore } from '../../store/useChronotopStore.js';
@@ -5,7 +7,8 @@ import { toast } from '../system/toast.js';
 import { QuelleCard } from './QuelleCard.js';
 import { IiifViewer } from './IiifViewer.js';
 import { EventAnnotations } from './EventAnnotations.js';
-import { sortEventsByDate, isEventInTimeRange } from '../../lib/timelineUtils.js';
+import { useVisibleAtlas } from '../../hooks/useVisibleAtlas.js';
+import { sortEventsByDate } from '../../lib/timelineUtils.js';
 import {
   analysisFocusEquals,
   analysisFocusSummary,
@@ -36,7 +39,7 @@ export function DetailPanel({ preferredTab, showInlineClose = true }: DetailPane
   const loc = useLocalized();
   const events = useChronotopStore(s => s.events);
   const sources = useChronotopStore(s => s.sources);
-  const timeFilter = useChronotopStore(s => s.timeFilter);
+  const { mappedEvents } = useVisibleAtlas();
   const selectedEventId = useChronotopStore(s => s.selectedEventId);
   const analysisFocus = useChronotopStore(s => s.analysisFocus);
   const selectEvent = useChronotopStore(s => s.selectEvent);
@@ -52,13 +55,7 @@ export function DetailPanel({ preferredTab, showInlineClose = true }: DetailPane
   }, [preferredTab, selectedEventId]);
 
   const orderedEvents = useMemo(() => sortEventsByDate(events), [events]);
-  const orderIndex = useMemo(() => {
-    const m = new Map<string, number>();
-    orderedEvents
-      .filter(e => e.place && isEventInTimeRange(e, timeFilter.from, timeFilter.to))
-      .forEach((e, i) => m.set(e.id, i + 1));
-    return m;
-  }, [orderedEvents, timeFilter]);
+  const orderIndex = mappedEvents.findIndex(event => event.id === selectedEventId);
 
   const event = events.find(e => e.id === selectedEventId);
 
@@ -83,7 +80,7 @@ export function DetailPanel({ preferredTab, showInlineClose = true }: DetailPane
     );
   }
 
-  const num = orderIndex.get(event.id);
+  const num = orderIndex === -1 ? null : orderIndex + 1;
   const sourceCount = event.sources?.length ?? 0;
   const actorCount = event.actors?.length ?? 0;
   const conceptCount = event.concepts?.length ?? 0;
@@ -118,7 +115,7 @@ export function DetailPanel({ preferredTab, showInlineClose = true }: DetailPane
   ];
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white">
+    <div className={showInlineClose ? 'flex h-full min-h-0 flex-col bg-white' : 'ct-reading'} key={preferredTab}>
       <header className="shrink-0 border-b border-parchment-200 bg-parchment-100 px-5 py-4">
         <div className="flex items-start gap-3">
           {num != null && (
@@ -143,7 +140,7 @@ export function DetailPanel({ preferredTab, showInlineClose = true }: DetailPane
             <button
               onClick={handleCopyLink}
               className="min-h-[36px] rounded border border-parchment-300 bg-white px-2.5 text-xs font-medium text-ink-500 hover:border-burgundy-200 hover:text-burgundy-700"
-              title="Permalink fuer diese Ereignisauswahl kopieren"
+              title="Link zu diesem Ereignis kopieren"
             >
               Link
             </button>
@@ -176,7 +173,7 @@ export function DetailPanel({ preferredTab, showInlineClose = true }: DetailPane
         )}
       </header>
 
-      <nav className="flex shrink-0 border-b border-parchment-200 bg-white px-2" aria-label="Detailbereich">
+      {showInlineClose && <nav className="flex shrink-0 border-b border-parchment-200 bg-white px-2" aria-label="Detailbereich">
         {tabs.map(tab => (
           <button
             key={tab.id}
@@ -196,15 +193,15 @@ export function DetailPanel({ preferredTab, showInlineClose = true }: DetailPane
             )}
           </button>
         ))}
-      </nav>
+      </nav>}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className={showInlineClose ? 'min-h-0 flex-1 overflow-y-auto' : 'ct-reading-text'}>
         {activeTab === 'overview' && (
           <div className="space-y-5 p-5">
             <section className="rounded-md border border-parchment-200 bg-parchment-50 p-4">
               <SectionTitle>Kernaussage</SectionTitle>
               {loc(event.description) ? (
-                <p className="max-w-[44rem] font-serif text-[15px] leading-relaxed text-ink-800">
+                <p className="ct-interpretation max-w-[44rem] font-serif text-[15px] leading-relaxed text-ink-800">
                   {loc(event.description)}
                 </p>
               ) : (
@@ -437,6 +434,7 @@ export function DetailPanel({ preferredTab, showInlineClose = true }: DetailPane
 
         {activeTab === 'notes' && (
           <div className="space-y-4 p-5">
+            {isStaticDemo && <LocalEventNote eventId={event.id} title={loc(event.title)}/>}
             <section className="rounded-md border border-parchment-200 bg-parchment-50 p-4">
               <SectionTitle>Deutung sichern</SectionTitle>
               <p className="text-sm leading-relaxed text-ink-700">

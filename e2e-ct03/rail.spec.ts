@@ -99,7 +99,7 @@ test('vom Original zum Urteil, Modulwechsel, lokale Wiederaufnahme und Ausdruck'
   await expect(box(page,'Erste Vermutung')).toHaveValue('');
   await choice(page,'Lernstufe').selectOption('sek1');
   await page.screenshot({path:info.outputPath('urteil.png')});
-  await button(page,'Untersuchung schließen').click();
+  await button(page,'Zur Hauptkarte').click();
   await expect(page).toHaveURL(/event=nf-e02/);
   await expect(page).not.toHaveURL(/fall=eisenbahn/);
   await page.goto(eb);

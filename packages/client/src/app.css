@@ -116,20 +116,6 @@ h1, h2, h3, h4 {
     right: var(--chronotop-map-actions-right-compact, 0.75rem);
   }
 }
-[data-chronotop-context-sheet][data-chronotop-avoid-left-panel="true"] {
-  left: var(--chronotop-context-left);
-  right: 0.75rem;
-  top: 4rem;
-  max-height: none;
-}
-@media (min-width: 1024px) {
-  [data-chronotop-context-sheet][data-chronotop-avoid-left-panel="true"] {
-    left: auto;
-    right: 1rem;
-    top: 4rem;
-    width: 29rem;
-  }
-}
 .chronotop-map-stage .maplibregl-ctrl-group {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.58);
