@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AtlasIcon } from '../layout/AtlasIcon.js';
 import { createPortal } from 'react-dom';
 import maplibregl from 'maplibre-gl';
+import { watchMapViewport } from './mapViewport.js';
 import {
   MAP_STYLES, DEFAULT_STYLE_ID, DEFAULT_CENTER, DEFAULT_ZOOM,
   buildHistoricStyle, FALLBACK_STYLE, isOpenStreetMapStyle,
@@ -109,16 +110,46 @@ function NoteMarker({ map, note }: { map: maplibregl.Map; note: MapNote }) {
   return createPortal(note.content, host);
 }
 
-export function MapView({ notes, onEventChoices, onMapClick, drawMode, drawPoints, onDrawClick }: MapViewProps) {
+interface MapSnapshot {
+  camera: Pick<maplibregl.MapOptions, 'center' | 'zoom' | 'bearing' | 'pitch'>;
+  moduleId: string | null;
+  selection: number;
+  focus: number;
+  analysis: number;
+}
+
+function snapshot(map: maplibregl.Map): MapSnapshot {
+  const state = useChronotopStore.getState();
+  return {
+    camera: { center: map.getCenter().toArray(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() },
+    moduleId: state.currentModuleId,
+    selection: state.selectionRevision,
+    focus: state.mapFocusRequest,
+    analysis: state.analysisFocusMapRequest,
+  };
+}
+
+// A stuck renderer can be replaced without unmounting the learning workspace
+// or the authoring tools. A normal resize never changes this key.
+export function MapView(props: MapViewProps) {
+  const [surface, setSurface] = useState<{ key: number; view?: MapSnapshot }>({ key: 0 });
+  return <MapSurface key={surface.key} {...props} initial={surface.view}
+    restart={view => setSurface(last => ({ key: last.key + 1, view }))}/>;
+}
+
+function MapSurface({ notes, onEventChoices, onMapClick, drawMode, drawPoints, onDrawClick, initial, restart }:
+  MapViewProps & { initial?: MapSnapshot; restart: (view?: MapSnapshot) => void }) {
+  const [graphics, setGraphics] = useState<'ready' | 'restoring' | 'failed'>('ready');
+  const saved = useRef<MapSnapshot | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const mapLoadedRef = useRef(false);
   const markersRef = useRef<Map<string, MarkerEntry>>(new Map());
   const hoverPopupRef = useRef<maplibregl.Popup | null>(null);
   const hasFittedRef = useRef(false);
-  const handledFocusRequestRef = useRef(0);
-  const handledSelection = useRef(-1);
-  const handledAnalysisFocusRequestRef = useRef(0);
+  const handledFocusRequestRef = useRef(initial?.focus ?? 0);
+  const handledSelection = useRef(initial?.selection ?? -1);
+  const handledAnalysisFocusRequestRef = useRef(initial?.analysis ?? 0);
   const styleControlRef = useRef<MapStyleSwitcherControl | null>(null);
   const fullscreenControlRef = useRef<MapFullscreenToggleControl | null>(null);
 
@@ -206,13 +237,23 @@ export function MapView({ notes, onEventChoices, onMapClick, drawMode, drawPoint
 
     const initialStyle = availableMapStyles.find(s => s.id === effectiveMapStyleId)!.spec;
     activeBasemapRef.current = initialStyle;
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: initialStyle,
-      center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
-      attributionControl: { compact: false },
-    });
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: initialStyle,
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
+        ...initial?.camera,
+        trackResize: false,
+        attributionControl: { compact: false },
+      });
+    } catch (error) {
+      // Keep the text and timeline usable if the device cannot create WebGL.
+      console.error('Kartenansicht konnte nicht initialisiert werden.', error);
+      setGraphics('failed');
+      return;
+    }
 
     const styleControl = new MapStyleSwitcherControl(availableMapStyles, effectiveMapStyleId, setMapStyleId);
     styleControlRef.current = styleControl;
@@ -255,22 +296,35 @@ export function MapView({ notes, onEventChoices, onMapClick, drawMode, drawPoint
         setBasemapStatus('unavailable');
       }
     });
-    // Resize the live canvas immediately. Reframe once, after a panel change or rotation settles.
-    let resizeTimer = 0;
-    const ro = new ResizeObserver(() => {
-      map.resize();
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => setLayoutVersion(v => v + 1), 120);
+    // Do not repeatedly rebuild a map that never reaches a usable state.
+    let canRestart = !initial;
+    map.once('idle', () => { canRestart = true; });
+    const stopWatching = watchMapViewport(map, {
+      onLayoutSettled: () => setLayoutVersion(v => v + 1),
+      onContextLost: () => {
+        // MapLibre removes its style while the context is lost. Subsequent
+        // changes to the selection or layers must wait for style.load.
+        mapLoadedRef.current = false;
+        saved.current = snapshot(map);
+        setGraphics('restoring');
+      },
+      onRecovered: () => {
+        saved.current = undefined;
+        setGraphics('ready');
+      },
+      onStalled: () => {
+        if (canRestart) restart(saved.current ?? snapshot(map));
+        else setGraphics('failed');
+      },
     });
-    ro.observe(containerRef.current);
 
     return () => {
       if (programmaticCameraTimerRef.current) {
         window.clearTimeout(programmaticCameraTimerRef.current);
         programmaticCameraTimerRef.current = null;
       }
-      window.clearTimeout(resizeTimer);
-      ro.disconnect();
+      stopWatching();
+      if ((window as any).__chronotopMap === map) delete (window as any).__chronotopMap;
       map.remove();
       mapRef.current = null;
       mapLoadedRef.current = false;
@@ -308,7 +362,7 @@ export function MapView({ notes, onEventChoices, onMapClick, drawMode, drawPoint
     const map = mapRef.current;
     if (!map) return;
     const handler = (e: maplibregl.MapMouseEvent) => {
-      if ((e as any).defaultPrevented) return;
+      if (!mapLoadedRef.current || (e as any).defaultPrevented) return;
       const ll = { lng: e.lngLat.lng, lat: e.lngLat.lat };
       if ((drawMode === 'polygon' || drawMode === 'movement') && onDrawClick) {
         onDrawClick(ll);
@@ -604,8 +658,6 @@ export function MapView({ notes, onEventChoices, onMapClick, drawMode, drawPoint
       useChronotopStore.getState().resumeMapFollow();
       return;
     }
-    map.resize();
-
     // Keep an investigation's related places in view, even when the atlas
     // event itself is only attached to one of them.
     if (notes?.length) {
@@ -671,7 +723,9 @@ export function MapView({ notes, onEventChoices, onMapClick, drawMode, drawPoint
     });
   }
 
-  useEffect(() => { hasFittedRef.current = false; }, [currentModule?.id]);
+  useEffect(() => {
+    hasFittedRef.current = !!initial && initial.moduleId === currentModule?.id;
+  }, [currentModule?.id, initial]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -770,6 +824,15 @@ export function MapView({ notes, onEventChoices, onMapClick, drawMode, drawPoint
   return (
     <div className="chronotop-map-stage relative h-full w-full">
       <div ref={containerRef} className="w-full h-full" />
+      {graphics !== 'ready' && (
+        <div role="status" className="absolute inset-0 z-[60] grid place-content-center bg-parchment-50/95 p-3 text-center text-sm text-ink-700">
+          {graphics === 'restoring' ? 'Karte wird wiederhergestellt …' : <>
+            <p>Die Karte konnte nicht angezeigt werden.</p>
+            <button type="button" className="mt-1 min-h-11 font-semibold underline"
+              onClick={() => restart(saved.current ?? initial)}>Erneut versuchen</button>
+          </>}
+        </div>
+      )}
       {mapRef.current && onEventChoices && !notes?.length && showMarkers && isLngLatPair(point) && (
         <NoteMarker map={mapRef.current} note={{
           id: 'selection', lng: point[0], lat: point[1],

@@ -61,6 +61,17 @@ npm run test:e2e:ct02
 
 Die CT02-Browserprüfung baut die statische Beta unter `/chronotop/beta/` und prüft Panel-/Modulwechsel, Reload, Abgabe/Rücknahme, Speicherfehler, Zeitfilter, Karten-Fallback sowie Tablet-Hochformat. Externe Kacheln werden dabei kontrolliert simuliert. Der Test benötigt weder einen API-Schlüssel noch einen laufenden Backendserver. Er nutzt den versionierten Demo-Snapshot; Seed-Änderungen vorher mit `DB_PATH` auf eine isolierte lokale Testdatenbank und `npm run pages:prepare` exportieren.
 
+### Größenwechsel und Wiederherstellung der Karte prüfen
+
+```bash
+npx playwright install chromium webkit firefox
+npm run test:e2e:map
+```
+
+Der Test prüft nach Drehung, Vollbild und Änderungen der Zeitleiste die sichtbaren Kartenpixel mit lokalen Testkacheln. Bei einer kurzen WebGL-Unterbrechung kann man das Ereignis wechseln. Bleibt nach dem Größenwechsel ein neues Bild aus oder kehrt der Grafikkontext nicht zurück, baut Chronotop die sichtbare Karte nach zwei Sekunden automatisch neu auf. Ausschnitt, Notiz und Auswahl werden dabei geprüft. Eine ausgeblendete Karte wartet auf eine nutzbare Größe. Die normale CT03-Prüfung umfasst diese Fälle in Chromium.
+
+Die Browser passend zum installierten Playwright aktualisieren. Ältere Windows-WebKit-Builds konnten trotz korrekter WebGL-Bilddaten nach einem Größenwechsel leere Bildschirmaufnahmen liefern. Die [Korrektur ab WebKit-Build 2371](https://github.com/microsoft/playwright/pull/43085) betrifft diese Testumgebung. Für den Gerätetest in Safari die Filsbahn öffnen, eine Notiz schreiben, das iPad drehen und zwischen „Mini“ und „Groß“ wechseln.
+
 ---
 
 ## Schnellstart lokal

@@ -31,10 +31,11 @@
     "test": "npm run test -w packages/server && npm run test -w packages/client",
     "test:e2e": "npm run pages:prepare && npx playwright test",
     "test:e2e:ct02": "playwright test --config=playwright.ct02.config.ts",
-    "test:e2e:ct03": "playwright test --config=playwright.ct03.config.ts"
+    "test:e2e:ct03": "playwright test --config=playwright.ct03.config.ts --project=chromium",
+    "test:e2e:map": "playwright test --config=playwright.ct03.config.ts map-resize.spec.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0",
+    "@playwright/test": "^1.66.0",
     "concurrently": "^9.1.0",
     "tsx": "^4.19.0"
   }
