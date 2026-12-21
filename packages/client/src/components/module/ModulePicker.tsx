@@ -6,8 +6,10 @@ import { useAuthStore } from '../../store/useAuthStore.js';
 import { api } from '../../api/client.js';
 import { useLocalized } from '../../i18n/useLocalized.js';
 
-import { appBasePath } from '../../config.js';
-import { question, railTitle, regionIds } from '../../content/railRegion.js';
+import { appBasePath, isStaticDemo } from '../../config.js';
+import { regionIds } from '../../content/railRegion.js';
+import { investigations } from '../../investigations/catalog.js';
+import { levels, resumePoint } from '../../investigations/model.js';
 import { LoadingState } from '../layout/LoadingState.js';
 import { AtlasIcon } from '../layout/AtlasIcon.js';
 import './library.css';
@@ -18,11 +20,6 @@ const previews: Record<string, string[]> = {
   [regionIds.es]: ['rail/es-plan', 'rail/es-river', 'rail/es-track'],
   [esslingen]: ['rail/es-plan', 'rail/es-river'],
 };
-const investigations = [
-  { id: 'burg', module: regionIds.eb, title: 'Burg oder Burggarten?',
-    question: 'Was belegt der Name „Burggarten“ über den Ort?', image: 'burg/moser-179.png' },
-  { id: 'eisenbahn', module: regionIds.es, title: railTitle, question, image: 'rail/maschinenfabrik-esslingen.jpg' },
-];
 
 interface ModuleStats {
   events: number;
@@ -88,7 +85,13 @@ export function ModulePicker() {
     return <LoadingState retry={loading === 'failed' ? () => setAttempt(n => n + 1) : undefined}/>;
   }
 
-  const cases = investigations.filter(item => modules.some(m => m.id === item.module));
+  const cases = investigations.flatMap(item => {
+    const moduleId = item.modules.find(id => modules.some(m => m.id === id));
+    if (!moduleId) return [];
+    const resume = resumePoint(item, level =>
+      localStorage.getItem(item.key(isStaticDemo ? 'demo' : 'server', user?.id, level)));
+    return [{ item, moduleId, resume }];
+  });
 
   return (
     <div className="ct-library">
@@ -179,14 +182,16 @@ export function ModulePicker() {
         {cases.length > 0 && <section className="ct-investigations" aria-labelledby="ct-investigations-title">
           <h2 id="ct-investigations-title">Untersuchungen</h2>
           <div className="ct-case-grid">
-            {cases.map(item => (
-              <Link key={item.id} to={'/learn/' + item.module + '?fall=' + item.id}
+            {cases.map(({ item, moduleId, resume }) => (
+              <Link key={item.id} to={'/learn/' + moduleId + '?fall=' + item.id}
                 className="ct-case-link" data-investigation={item.id}>
                 <div className="ct-case-source"><img src={appBasePath + item.image} alt="" loading="lazy" decoding="async" /></div>
                 <div className="ct-case-text">
+                  <small>{resume ? levels[resume.level] + ' · Schritt ' + (resume.step + 1) + ' von ' + item.steps.length
+                    : item.steps.length + ' Schritte · ' + item.duration}</small>
                   <h3>{item.title}</h3>
                   <p>{item.question}</p>
-                  <span>Untersuchung öffnen <AtlasIcon name="arrow" size={17}/></span>
+                  <span>{resume ? 'Fortsetzen · ' + item.steps[resume.step].title : 'Untersuchung öffnen'} <AtlasIcon name="arrow" size={17}/></span>
                 </div>
               </Link>
             ))}

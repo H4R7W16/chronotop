@@ -1,7 +1,10 @@
+import { markdownText } from '../investigations/markdown.js';
+import type { Evidence as EvidenceUse } from '../investigations/evidence.js';
 import { createStore } from 'zustand/vanilla';
-import { BURG_MODULE, BURG_VERSION, materials, moserScan, reviewCriteria, levelLabels, type PilotLevel } from '../content/burgPilot.js';
+import { burg, burgPrefix as PREFIX } from '../investigations/plans.js';
+import { BURG_VERSION, materials, moserScan, reviewCriteria, levelLabels, type PilotLevel } from '../content/burgPilot.js';
 import {
-  changeMap, describeMap, initialMap, marks, refs, sites,
+  changeMap, describeMap, initialMap, marks, refs, sites, passages, siteNames,
   type BurgMap, type MapEdit, type RefId, type Site,
 } from '../content/burgMap.js';
 
@@ -42,9 +45,7 @@ export const emptyInvestigation = (): Investigation => ({
 });
 
 // Keep the existing key so 1.0 work is also found on an offline device.
-const PREFIX = 'chronotop.investigation.v1:';
-export const investigationKey = (mode: 'demo' | 'server', userId: string | undefined, level: PilotLevel) =>
-  PREFIX + JSON.stringify([mode, mode === 'demo' ? 'local' : userId ?? 'anonymous', BURG_MODULE, 'burg', level]);
+export const investigationKey = burg.key;
 
 type StorageAccess = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem'>;
 interface State {
@@ -159,19 +160,44 @@ export function createInvestigationStore(getStorage: () => StorageAccess) {
 
 export const investigationStore = createInvestigationStore(() => window.localStorage);
 
+export function burgEvidence(w: Investigation): EvidenceUse[] {
+  const revision = w.step === 4 && w.revisedMap;
+  const map = revision || w.draftMap;
+  const template = initialMap();
+  return refs.flatMap(id => {
+    const used = sites.filter(site => map[site].refs.includes(id));
+    if (!used.length) return [];
+    const ref = passages[id];
+    const m = materials[ref.material];
+    const section = m.sections[ref.section];
+    const context = used.map(site => {
+      const row = map[site], original = template[site];
+      const inherited = !revision && original.refs.includes(id) && row.mark === original.mark && !row.note.trim();
+      return siteNames[site] + (inherited ? ' (Vorlage)' : '');
+    });
+    return [{
+      id: ref.id, title: ref.short, workId: m.id,
+      context: (revision ? 'Überarbeitete Karte' : 'Erste Karte') + ' · ' + context.join(' und '),
+      kind: m.title + ' · ' + ref.page, text: section.text,
+      citation: m.citation, caution: m.status,
+      url: id === 'M2A' ? m.url.replace('#page=12','#page=13') : m.url,
+    }];
+  });
+}
+
 export function exportInvestigation(v: Investigation, level: PilotLevel): string {
   const sections = [
     '# Burg oder Burggarten?', levelLabels[level] + ' · Materialfassung ' + BURG_VERSION,
     'Arbeitsstand mit Selbstprüfung · Export vom ' + new Date().toISOString(),
-    '## Erste Vermutung', v.hypothesis,
+    '## Erste Vermutung', markdownText(v.hypothesis),
     '## Belegnotizen', ...v.evidence.map((e, i) =>
-      '### Beleg ' + (i + 1) + '\nAussage: ' + e.claim + '\n\nFundstelle: ' + e.reference + '\n\nEinordnung: ' + e.status + '\n\nGrenze: ' + e.limit),
-    '## Abwägung', v.comparison,
+      '### Beleg ' + (i + 1) + '\nAussage: ' + markdownText(e.claim) + '\n\nFundstelle: ' + markdownText(e.reference) + '\n\nEinordnung: ' + markdownText(e.status) + '\n\nGrenze: ' + markdownText(e.limit)),
+    '## Abwägung', markdownText(v.comparison),
     '## Erste Karte', 'Die Vorlage setzt ein Burgzeichen bei der Veitskirche (M1 A) und lässt den Burggarten ohne Burgzeichen.',
-    describeMap(v.draftMap), '## Erster Kartentext', v.draft,
+    markdownText(describeMap(v.draftMap)), '## Erster Kartentext', markdownText(v.draft),
     '## Selbstprüfung', reviewCriteria(level).map((text, i) => '- [' + (v.checks[i] ? 'x' : ' ') + '] ' + text).join('\n'),
-    '## Überarbeitete Karte', v.revisedMap ? describeMap(v.revisedMap) : 'Noch keine eigene Überarbeitung der Karte gesichert.',
-    '## Überarbeiteter Kartentext', v.revision, '## Begründung der Änderung', v.reason, '## Transfer', v.transfer,
+    '## Überarbeitete Karte', v.revisedMap ? markdownText(describeMap(v.revisedMap)) : 'Noch keine eigene Überarbeitung der Karte gesichert.',
+    '## Überarbeiteter Kartentext', markdownText(v.revision), '## Begründung der Änderung', markdownText(v.reason), '## Transfer', markdownText(v.transfer),
     '## Materialnachweise', ...materials.map(m => m.id + ' – ' + m.citation + '\n\n' + m.url + '\n\n' + m.status),
     ...[179, 180].map(page => 'Moser, Originaldruck S. ' + page + ' · ' + moserScan(page)),
     'Grundkarte von heute © OpenStreetMap-Mitwirkende · https://www.openstreetmap.org/copyright',

@@ -12,7 +12,7 @@ import { useChronotopStore } from '../../store/useChronotopStore.js';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { toast } from '../system/toast.js';
 import { isStaticDemo } from '../../config.js';
-import { isRailModule, railTitle } from '../../content/railRegion.js';
+import { forModule, type Case } from '../../investigations/catalog.js';
 
 interface Task {
   id: string;
@@ -32,7 +32,7 @@ interface TaskAnswer {
   submittedAt: string;
 }
 
-export function TaskPanel({ onOpenPilot, onOpenRail }: { onOpenPilot?: () => void; onOpenRail?: () => void } = {}) {
+export function TaskPanel({ onOpenCase }: { onOpenCase?: (item: Case) => void } = {}) {
   const moduleId = useChronotopStore(s => s.currentModuleId);
   const user = useAuthStore(s => s.user);
   const canAnswer = Boolean(user) || isStaticDemo;
@@ -128,15 +128,17 @@ export function TaskPanel({ onOpenPilot, onOpenRail }: { onOpenPilot?: () => voi
     );
   }
 
-  const railEntry = isRailModule(moduleId) && onOpenRail && (
-    <button type="button" onClick={onOpenRail} className="w-full rounded-md bg-verdigris-600 px-4 py-3 text-left text-sm font-semibold text-white">
-      {railTitle} · Esslingen und Ebersbach vergleichen
+  const cases = onOpenCase ? forModule(moduleId) : [];
+  const entries = cases.map(item => (
+    <button type="button" key={item.id} onClick={() => onOpenCase?.(item)}
+      className="w-full rounded-md bg-verdigris-600 px-4 py-3 text-left text-sm font-semibold text-white">
+      {item.title} · {item.duration}
     </button>
-  );
+  ));
   if (tasks.length === 0) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-2 text-ink-400 p-6 text-center">
-        {railEntry || <p className="text-sm">Für dieses Modul sind noch keine Aufgaben angelegt.</p>}
+        {entries.length ? entries : <p className="text-sm">Für dieses Modul sind noch keine Aufgaben angelegt.</p>}
       </div>
     );
   }
@@ -195,8 +197,7 @@ export function TaskPanel({ onOpenPilot, onOpenRail }: { onOpenPilot?: () => voi
             disabled={!canAnswer}
           />
         ))}
-        {railEntry}
-        {moduleId === '00000000-0000-0000-0000-000000000005' && onOpenPilot && <button type="button" onClick={onOpenPilot} className="w-full rounded-md bg-burgundy-600 px-4 py-3 text-left text-sm font-semibold text-white">Burg oder Burggarten? · Vollständigen Untersuchungsgang öffnen</button>}
+        {entries}
       </div>
     </div>
   );

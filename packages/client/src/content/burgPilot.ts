@@ -1,9 +1,9 @@
+import type { Level } from '../investigations/model.js';
 export const BURG_MODULE = '00000000-0000-0000-0000-000000000005';
 export const BURG_VERSION = '2.0';
 export const moserScan = (page: number) => 'https://commons.wikimedia.org/wiki/File:OAG%C3%B6ppingen_' + page + '.png';
-export type PilotLevel = 'sek1' | 'kurs';
+export type PilotLevel = Level;
 export const levelLabels: Record<PilotLevel,string> = { sek1: 'Sek I (Klassen 8–10)', kurs: 'Kursstufe' };
-export const steps = ['Vermutung', 'Belege', 'Abwägen', 'Kartentext', 'Überarbeiten'];
 export const materials = [
   {
     id: 'M1', title: 'Eine Ortsbeschreibung von 1844',

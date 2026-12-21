@@ -11,15 +11,7 @@
   font: 15px/1.52 var(--font-sans);
   overflow-wrap: anywhere;
 }
-.burg-pilot {
-  position: fixed;
-  inset: 0;
-  width: 100%; max-width: none;
-  height: 100%; max-height: none;
-  padding: 0; margin: 0; border: 0;
-  overflow: hidden;
-}
-.burg-pilot[open], .burg-original[open] { display: flex; flex-direction: column; }
+.burg-original[open] { display: flex; flex-direction: column; }
 .burg-pilot *, .burg-print * { box-sizing: border-box; }
 .burg-pilot :where(button, select, summary):not(:disabled) { cursor: pointer; }
 .burg-pilot :where(button, select, textarea, a, summary, input):focus-visible {
@@ -29,10 +21,9 @@
 .burg-pilot :where([tabindex="-1"]):focus { outline: none; }
 .burg-pilot button:disabled { cursor: default; opacity: .63; }
 .burg-pilot :where(h1,h2,h3,h4,p,blockquote,fieldset), .burg-sheet :where(h2,h3,h4,p) { margin: 0; }
-.burg-pilot h1, .burg-pilot h2, .burg-pilot h3, .burg-sheet :where(h2,h3) {
+.burg-pilot h2, .burg-pilot h3, .burg-sheet :where(h2,h3) {
   font-family: var(--font-serif); line-height: 1.12; font-weight: 650;
 }
-.burg-pilot h1 { font-size: 26px; }
 .burg-pilot h2, .burg-sheet h2 { font-size: clamp(26px, 2.45vw, 35px); letter-spacing: -.025em; }
 .burg-pilot h3, .burg-sheet h3 { font-size: 23px; }
 .burg-pilot h4, .burg-sheet h4 { font: 650 15px/1.35 var(--font-sans); }
@@ -61,41 +52,10 @@
   color: var(--burg-red); font-size: 14px; font-weight: 620; line-height: 1.3;
 }
 .burg-link:hover { text-decoration: underline; text-underline-offset: 4px; }
-.burg-actions, .burg-brand, .burg-top, .burg-intro, .burg-toolheading, .burg-footer > div, .burg-map-footer {
+.burg-intro, .burg-toolheading, .burg-map-footer {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
 }
-.burg-top, .burg-intro, .burg-toolheading { justify-content: space-between; }
-.burg-header, .burg-footer { flex: none; background: white; }
-.burg-header { border-bottom: 1px solid var(--burg-line); }
-.burg-top { padding-block: 13px; }
-.burg-emblem {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
-  background: var(--burg-red); color: white;
-}
-.burg-emblem svg { width: 27px; height: 27px; }
-.burg-top .burg-close { padding: 8px 12px; color: var(--ct-blue); border-color: #9ab2a9; background: #edf5f2; }
-.burg-top .burg-close .ct-icon { width: 18px; height: 18px; }
-@media (min-width: 581px) and (max-width: 865px) {
-  .burg-top { flex-wrap: nowrap; gap: 6px; }
-  .burg-top .burg-brand { flex: 1; min-width: 0; }
-  .burg-top .burg-actions { flex: none; gap: 5px; }
-  .burg-top .burg-btn, .burg-top select { padding-inline: 8px; font-size: 13px; }
-  .burg-top .burg-emblem { display: none; }
-}
-.burg-steps { display: flex; gap: 4px; padding-bottom: 10px; }
-.burg-steps button {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px;
-  min-height: 44px; border-radius: 7px; background: #f5f3ed; color: #4a4741; font-size: 14px; font-weight: 600;
-}
-.burg-steps button span:first-child {
-  display: grid; place-items: center; width: 23px; height: 23px;
-  flex: none; border: 1px solid #b5aea0; border-radius: 50%; font-size: 12px;
-}
-.burg-steps button:hover { background: #ece7da; }
-.burg-steps [aria-current=step] { background: var(--burg-red); color: white; }
-.burg-steps [aria-current=step]:hover { background: var(--color-burgundy-700); }
-.burg-steps [aria-current=step] span:first-child { border-color: white; background: white; color: var(--burg-red); }
-.burg-main { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 14px; }
+.burg-intro, .burg-toolheading { justify-content: space-between; }
 .burg-intro { padding: 21px 0 17px; }
 .burg-intro > div { flex: 1 1 420px; }
 .burg-intro p { margin: 5px 0 0; color: #514d45; }
@@ -227,12 +187,8 @@
 .burg-juxtapose h4 { margin-bottom: 8px; }
 .burg-teacher { margin: 18px 0 28px; color: var(--burg-dim); }
 .burg-teacher p { padding-block: 6px; max-width: 88ch; }
-.burg-footer { border-top: 1px solid var(--burg-line); padding-block: 10px max(10px, env(safe-area-inset-bottom)); }
-.burg-footer p { max-width: 470px; font-size: 13px; color: var(--burg-dim); }
-.burg-footer [role=alert] { color: var(--burg-red); font-weight: 600; }
-.burg-footer .burg-actions { margin-left: auto; }
-.burg-footer .burg-export { gap: 4px; }
 .burg-print { display: none; }
+.burg-print .burg-wrap { width: 100%; }
 .burg-sheet { padding: 24px; margin-block: 24px; }
 .burg-sheet-head p:last-child { margin-block: 9px 18px; }
 .burg-pair { gap: 30px; }
@@ -253,9 +209,7 @@
   .burg-wrap { width: calc(100% - 32px); }
   .burg-workbench { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .burg-reader, .burg-tools, .burg-writing { padding: 15px; }
-  .burg-steps button { gap: 5px; font-size: 13px; }
   .burg-source-tabs button { font-size: 12px; padding-inline: 3px; }
-  .burg-footer p { max-width: 240px; }
   .burg-notes { gap: 9px; }
   .burg-choices button { flex-direction: column; font-size: 13px; gap: 4px; }
   .burg-pair { gap: 14px; }
@@ -264,19 +218,10 @@
 @media (max-width: 735px) {
   .burg-revising .burg-panel-head { min-height: 0; }
   .burg-wrap { width: calc(100% - 24px); }
-  .burg-top { padding-block: 9px; gap: 6px; }
-  .burg-top .burg-actions { gap: 6px; }
-  .burg-top .burg-btn, .burg-top select { padding-inline: 9px; }
-  .burg-emblem { width: 37px; height: 37px; border-radius: 8px; }
-  .burg-emblem svg { width: 22px; height: 22px; }
-  .burg-pilot h1 { font-size: 22px; }
   .burg-pilot h2 { font-size: 26px; }
   .burg-pilot h3 { font-size: 21px; }
   .burg-intro { padding-block: 14px 10px; gap: 0; }
   .burg-intro p { font-size: 14px; }
-  .burg-steps { padding-bottom: 7px; }
-  .burg-steps button:not([aria-current]) span:nth-child(2) { display: none; }
-  .burg-steps button[aria-current] { flex: 2 0 auto; padding-inline: 7px; }
   .burg-workbench, .burg-notes, .burg-writing-grid, .burg-juxtapose, .burg-pair { grid-template-columns: minmax(0,1fr); }
   .burg-plan { border-radius: 13px 13px 0 0; }
   .burg-reading-column { border-left: 0; border-top: 1px solid var(--burg-line); border-radius: 0; }
@@ -287,47 +232,18 @@
   .burg-dates { gap: 4px; }
   .burg-dates button { padding: 6px; font-size: 12px; hyphens: auto; }
   .burg-dates button small { font-size: 11px; }
-  .burg-footer { padding-block: 6px max(6px, env(safe-area-inset-bottom)); }
-  .burg-footer > div { gap: 5px; }
-  .burg-footer p { font-size: 12px; max-width: none; flex: 1 0 100%; }
-  .burg-footer .burg-actions { gap: 5px; }
-  .burg-footer .burg-btn { padding-inline: 10px; }
-  .burg-footer .burg-export span, .burg-footer .burg-actions span { display: none; }
-  .burg-footer .burg-export { text-transform: capitalize; }
-  .burg-footer .burg-actions .burg-btn:first-child { width: 44px; }
   .burg-scanbar { gap: 5px; padding: 7px; }
   .burg-scanbar h3 { font-size: 17px; }
   .burg-version + .burg-version { border-top: 1px solid var(--burg-line); padding-top: 15px; }
 }
 @media (max-width: 580px) {
-  .burg-brand { max-width: 100%; }
-  .burg-top:has(.burg-close) .burg-brand { padding-right: 152px; min-height: 44px; }
-  .burg-top .burg-emblem { display: none; }
-  .burg-top .burg-actions { width: 100%; }
-  .burg-top .burg-actions .burg-btn:not(.burg-close) { flex: 1; }
-  .burg-top select { width: min(42%, 140px); }
-  .burg-top .burg-close { position: absolute; right: 12px; top: 6px; }
-  .burg-top .burg-btn { font-size: 13px; }
   .burg-toolheading { gap: 5px; }
   .burg-compare { padding: 6px 8px; }
 }
 @media (max-width: 380px) {
-  .burg-pilot h1 { font-size: 20px; }
-  .burg-top:has(.burg-close) .burg-brand { padding-right: 128px; }
-  .burg-top .burg-close .ct-icon { display: none; }
   .burg-reader, .burg-tools, .burg-sheet, .burg-writing { padding: 11px; }
-  .burg-steps button[aria-current] span:first-child { display: none; }
-  .burg-footer .burg-export { font-size: 0; gap: 0; width: 44px; }
   .burg-choice { font-size: 12px; padding-inline: 1px; }
   .burg-scanbar h3 { width: 100%; }
-  .burg-emblem { display: none; }
-}
-@media screen and (max-height: 560px) {
-  .burg-header .burg-top { padding-block: 3px; }
-  .burg-header .burg-steps { padding-bottom: 3px; }
-  .burg-header .burg-eyebrow, .burg-footer p:not([role=alert]) { display: none; }
-  .burg-top .burg-close { top: 3px; }
-  .burg-footer { padding-block: 3px; }
 }
 
 @page burgSheet { size: A4; margin: 12mm 13mm 13mm; }

@@ -11,7 +11,7 @@ import { BurgPilot, type BurgOverlay } from '../tasks/BurgPilot.js';
 import { MarkerContent, markerLabel } from '../tasks/BurgMap.js';
 import { sites } from '../../content/burgMap.js';
 import { BURG_MODULE } from '../../content/burgPilot.js';
-import { isRailModule } from '../../content/railRegion.js';
+import { burg, railway, findInvestigation, forModule, type Case } from '../../investigations/catalog.js';
 import { TaskPanel } from '../tasks/TaskPanel.js';
 import { WorkbenchLayout } from './WorkbenchLayout.js';
 import { ModulePanel } from './ModulePanel.js';
@@ -28,6 +28,7 @@ const tabs = [
 ] as const;
 type ContextTab = (typeof tabs)[number][0];
 const RailCase = lazy(() => import('../rail/RailCase.js'));
+const ComparisonCase = lazy(() => import('../investigations/ComparisonCase.js'));
 
 export function LearningLayout() {
   const { ready, failed, retry } = useModuleRequest();
@@ -56,17 +57,18 @@ function LearningWorkspace() {
 
   const [pilotOpen, setPilotOpen] = useState(false);
   const [params, setParams] = useSearchParams();
-  const directEntry = params.get('fall') === 'burg';
-  const railOpen = isRailModule(moduleId) && params.get('fall') === 'eisenbahn';
-  function setRailOpen(open: boolean) {
-    const next = new URLSearchParams(params);
-    if (open) {
-      setPreview(null);
-      setPilotOpen(false);
-      next.set('fall', 'eisenbahn');
-    } else {
-      next.delete('fall');
+  const cases = forModule(moduleId);
+  const directEntry = findInvestigation(moduleId, params.get('fall'));
+  const active = pilotOpen && moduleId === BURG_MODULE ? burg : directEntry;
+  function openCase(item: Case) {
+    setPreview(null);
+    // Keep the original in-map pilot's non-URL return to its editable markers.
+    if (item === burg) {
+      setPilotOpen(true);
+      return;
     }
+    const next = new URLSearchParams(params);
+    next.set('fall', item.id);
     setParams(next, { replace: true });
   }
   const [preview, setPreview] = useState<(BurgOverlay & { selection: number }) | null>(null);
@@ -77,7 +79,7 @@ function LearningWorkspace() {
     setPreview(null);
   }, [moduleId]);
 
-  function closePilot(toMap = false) {
+  function closeCase(toMap = false) {
     setPilotOpen(false);
     if (!directEntry) return;
     const next = new URLSearchParams(params);
@@ -88,10 +90,6 @@ function LearningWorkspace() {
       next.delete('to');
     }
     setParams(next, { replace: true });
-  }
-  function openPilot() {
-    setPreview(null);
-    setPilotOpen(true);
   }
   const notes = useMemo(() => {
     if (!showPreview || !preview) return;
@@ -106,7 +104,7 @@ function LearningWorkspace() {
           onClick={event => {
             event.stopPropagation();
             preview.select(site);
-            openPilot();
+            openCase(burg);
           }}>
           <MarkerContent site={site} decision={decision} />
         </button>,
@@ -143,7 +141,7 @@ function LearningWorkspace() {
   }
 
   useEffect(() => {
-    if (fullscreen || pilotOpen || directEntry || railOpen) return;
+    if (fullscreen || active) return;
     function handleKey(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (overlay) setOverlay(null);
@@ -152,7 +150,7 @@ function LearningWorkspace() {
     }
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [overlay, showContext, contextTab, showPreview, fullscreen, pilotOpen, directEntry, railOpen]);
+  }, [overlay, showContext, contextTab, showPreview, fullscreen, active]);
 
   function resetFilters() {
     const store = useChronotopStore.getState();
@@ -212,7 +210,7 @@ function LearningWorkspace() {
         </nav>
       )}>
       {contextTab === 'tasks' ? (
-        <TaskPanel onOpenPilot={openPilot} onOpenRail={() => setRailOpen(true)}/>
+        <TaskPanel onOpenCase={openCase}/>
       ) : (
         <DetailPanel key={selectedEventId} preferredTab={contextTab} showInlineClose={false}/>
       )}
@@ -227,17 +225,18 @@ function LearningWorkspace() {
 
   return (
     <>
-    {railOpen && <Suspense fallback={<div role="status" className="fixed inset-0 z-[2000] grid place-items-center bg-parchment-50">Karten und Belege werden geladen …</div>}>
-      <RailCase onClose={() => setRailOpen(false)} />
+    {active && <Suspense fallback={<div role="status" className="fixed inset-0 z-[2000] grid place-items-center bg-parchment-50">Untersuchung wird geladen …</div>}>
+      {active === railway && <RailCase onClose={() => closeCase()} />}
+      {'spec' in active && <ComparisonCase key={active.id} item={active} onClose={() => closeCase()} />}
+      {active === burg && <BurgPilot onClose={() => closeCase()} onMap={overlay => {
+        const store = useChronotopStore.getState();
+        store.setTimeFilter({}); store.setThemeFilter([]); store.setSearchQuery(''); store.setAnalysisFocus(null);
+        store.setMapLayerVisibility({ markers: true, shapes: true }); store.selectEvent('eb-e02', { origin: 'programmatic' }); store.resumeMapFollow(); store.requestMapFocus();
+        setOverlay(null);
+        setPreview({ ...overlay, selection: useChronotopStore.getState().selectionRevision });
+        closeCase(true);
+      }} />}
     </Suspense>}
-    {(pilotOpen || directEntry) && moduleId === BURG_MODULE && <BurgPilot onClose={() => closePilot()} onMap={overlay => {
-      const store = useChronotopStore.getState();
-      store.setTimeFilter({}); store.setThemeFilter([]); store.setSearchQuery(''); store.setAnalysisFocus(null);
-      store.setMapLayerVisibility({ markers: true, shapes: true }); store.selectEvent('eb-e02', { origin: 'programmatic' }); store.resumeMapFollow(); store.requestMapFocus();
-      setOverlay(null);
-      setPreview({ ...overlay, selection: useChronotopStore.getState().selectionRevision });
-      closePilot(true);
-    }} />}
     <WorkbenchLayout
       fullscreen={fullscreen}
       map={<MapView key={mapInstance} notes={notes} onEventChoices={chooseMapEvents}/>}
@@ -282,19 +281,15 @@ function LearningWorkspace() {
           <button type="button" onClick={toggleTasks} aria-expanded={tasksOpen}>
             <AtlasIcon name="tasks"/> Aufgaben <b>{tasks.length}</b>
           </button>
-          {isRailModule(moduleId) && (
+          {cases.length > 0 && (
             <div className="ct-cases">
               <span>Untersuchungen</span>
-              {moduleId === BURG_MODULE && (
-                <button type="button" className="ct-burg" onClick={openPilot}
-                  title="Burg oder Burggarten?" aria-label="Burg-Pilot öffnen">
-                  <AtlasIcon name="castle"/> Burg
+              {cases.map(item => (
+                <button key={item.id} type="button" className={'ct-' + item.id}
+                  onClick={() => openCase(item)} aria-label={item.action} title={item.title}>
+                  <AtlasIcon name={item.icon}/> {item.button}
                 </button>
-              )}
-              <button type="button" onClick={() => setRailOpen(true)}
-                aria-label="Eisenbahn untersuchen" title="Eine Eisenbahn, zwei Geschichten">
-                <AtlasIcon name="train"/> Eisenbahn
-              </button>
+              ))}
             </div>
           )}
           {showPreview && <button type="button" className="ct-hide-preview" onClick={() => setPreview(null)}>

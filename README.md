@@ -14,12 +14,13 @@ Der Name knüpft an Michail Bachtins Begriff der untrennbaren Verschränkung von
 
 Die öffentliche Beta ist als **statische GitHub-Pages-Demo** gedacht:
 
-- Beta mit CT02 und CT03: <https://h4r7w16.github.io/chronotop/beta/>
+- [Beta mit drei Untersuchungen](https://h4r7w16.github.io/chronotop/beta/)
 - Bisheriger stabiler Stand: <https://h4r7w16.github.io/chronotop/>
 - keine Server-Logins; Antwortentwürfe und Demo-Abgaben werden nur im lokalen Browserspeicher gesichert
 - drei kuratierte Module: Ebersbach, Esslingen 1933-45, Industrialisierung an Neckar und Fils
 - Ebersbach: vollständiger Burg-Pilot für Sek I und Kursstufe mit Quellenprüfung, Revision, lokaler Wiederaufnahme und Markdown-Export
 - [Eine Eisenbahn, zwei Geschichten](https://h4r7w16.github.io/chronotop/beta/#/learn/00000000-0000-0000-0000-000000000004?fall=eisenbahn) verbindet die Module Industrialisierung und Ebersbach über einen gemeinsamen Arbeitsstand.
+- [Strom für alle?](https://h4r7w16.github.io/chronotop/beta/#/learn/00000000-0000-0000-0000-000000000004?fall=strom) ist ein kurzer Ortsvergleich mit einer Fotografie von 1891 und einem eigenen Kartenblatt.
 - Lernendenansicht, Autorendemo und Export sind testbar
 - Bearbeitungen im Autorentool bleiben lokal im Browserzustand und können als JSON-Entwurf exportiert werden
 
@@ -223,6 +224,14 @@ Pull Requests willkommen. Vorher bitte:
 npm test          # Backend-Tests grün
 npm run test:e2e  # E2E-Tests grün (lokal)
 ```
+
+## Untersuchungen entwickeln und fortsetzen
+
+Auf der Startseite führt **Fortsetzen** zum letzten Schritt der verwendeten Lernstufe. Im Fall führt **Arbeitsweg** zu allen Schritten. Unter **Meine Belege** lassen sich die zugeordneten Fundstellen zusammen lesen. Chronotop kennzeichnet mehrere Fundstellen aus demselben Werk und gibt Rückfragen zu offenen Einträgen. Die historische Beurteilung bleibt bei den Lernenden und der Lehrkraft.
+
+Burg, Eisenbahn und der kurze Stromfall nutzen eine gemeinsame Navigation, Lernstufenauswahl, lokale Entwürfe und Ergebnisfunktionen. Neue Ortsvergleiche lassen sich mit einem Datensatz und einem Katalogeintrag anlegen. Für die Planung gibt es einen [Redaktionsbogen für Word](https://h4r7w16.github.io/chronotop/beta/redaktion/Chronotop-Redaktionsbogen.docx). Das [Modell und die Anleitung für die Redaktion](docs/content/untersuchungen.md) erklären die Schnittstellen, das [Unterrichtsbeispiel Strom](docs/content/strom.md) erläutert die Quellen und mögliche Auswertung.
+
+`npm exec -- playwright test --config=playwright.ct03.config.ts inquiry.spec.ts` prüft alle drei Fälle in Chromium, WebKit und Firefox.
 
 ## Eine Eisenbahn, zwei Geschichten
 

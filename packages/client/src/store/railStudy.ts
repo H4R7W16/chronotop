@@ -1,23 +1,16 @@
-import { createStore } from 'zustand/vanilla';
+import { markdownText } from '../investigations/markdown.js';
+import type { Evidence } from '../investigations/evidence.js';
+import { createDraftStore, type StorageAccess } from '../investigations/storedWork.js';
+import { railway, railPrefix } from '../investigations/plans.js';
 import {
   criteria, layers, levels, newLink, question, railTitle, railYears, relations, signs,
   sourceBook, sourceIds, stopNotes, strengths, studyState, townNames,
   type Level, type Link, type SourceId, type Study,
 } from '../content/railway.js';
 
-const prefix = 'chronotop.rail.v1:';
-// Intentionally shared between the two modules. Work never leaves the browser.
-export const railKey = (mode: 'demo' | 'server', userId: string | undefined, level: Level) =>
-  prefix + JSON.stringify([mode, mode === 'demo' ? 'local' : userId ?? 'anonymous', level]);
-
+// One draft covers both modules.
+export const railKey = railway.key;
 export type Change = (previous: Study) => Study;
-type StorageAccess = Pick<Storage, 'getItem' | 'setItem' | 'length' | 'key'>;
-interface RailStore {
-  records: Record<string, Study>;
-  storageAvailable: boolean;
-  edit: (key: string, change: Change) => void;
-  refresh: (key: string) => void;
-}
 
 const towns = ['es', 'eb'] as const;
 function read(raw: string): Study {
@@ -76,44 +69,7 @@ function read(raw: string): Study {
 }
 
 export function createRailStore(access: () => StorageAccess) {
-  const records: Record<string, Study> = {};
-  let storageAvailable = true;
-  try {
-    const storage = access();
-    for (let i=0; i<storage.length; i++) {
-      const key = storage.key(i);
-      if (!key?.startsWith(prefix)) continue;
-      const raw = storage.getItem(key);
-      if (raw) {
-        try { records[key] = read(raw); } catch { storageAvailable = false; }
-      }
-    }
-  } catch { storageAvailable = false; }
-  return createStore<RailStore>((set, get) => ({
-    records, storageAvailable,
-    edit(key, change) {
-      let previous = get().records[key] ?? studyState();
-      let available = get().storageAvailable;
-      if (available) {
-        try {
-          const raw = access().getItem(key);
-          if (raw) previous = read(raw);
-        } catch { available = false; }
-      }
-      const updated = { ...change(previous), visited: Date.now() };
-      if (available) {
-        try { access().setItem(key, JSON.stringify(updated)); } catch { available = false; }
-      }
-      set(s => ({ records: { ...s.records, [key]: updated }, storageAvailable: available }));
-    },
-    refresh(key) {
-      if (!key.startsWith(prefix) || !get().storageAvailable) return;
-      try {
-        const raw = access().getItem(key);
-        if (raw) set(s => ({ records: { ...s.records, [key]: read(raw) } }));
-      } catch { set({ storageAvailable: false }); }
-    },
-  }));
+  return createDraftStore(railPrefix, studyState, read, access);
 }
 
 export const railStore = createRailStore(() => localStorage);
@@ -153,11 +109,24 @@ export function evidenceFor(s: Study) {
     new RegExp('\\b' + id + '\\b', 'i').test(cited));
 }
 
+export function railEvidence(w: Study): Evidence[] {
+  return evidenceFor(w).map(id => {
+    const source = sourceBook[id];
+    const links = w.links.flatMap((link,i) => link.from === id || link.to === id ? ['Pfeil ' + (i+1)] : []);
+    const context = [townNames[source.town], source.date, ...links].join(' · ');
+    return {
+      id, title: source.title, workId: source.workId ?? id, context,
+      kind: source.kind, text: [source.quote, source.text].filter(Boolean).join('\n\n'),
+      citation: source.citation, url: source.url, caution: source.limit,
+    };
+  });
+}
+
 export const describeSource = (id: SourceId | '') =>
   id ? id + ' · ' + sourceBook[id].title + ' (' + sourceBook[id].date + ')' : '…';
 
 export function railMarkdown(s: Study, level: Level) {
-  const safe = (value: string) => value.trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') || '—';
+  const safe = (value: string) => markdownText(value.trim()) || '—';
   const lines = [
     '# ' + railTitle + ' · ' + levels[level], question,
     '## Erste Vermutung', safe(s.hypothesis),

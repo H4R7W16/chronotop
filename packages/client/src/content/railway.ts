@@ -1,11 +1,11 @@
+import type { Level } from '../investigations/model.js';
 import type { Town } from './railRegion.js';
 export * from './railRegion.js';
 
 export const railYears = [1844, 1847, 1887, 1913] as const;
 export type Year = typeof railYears[number];
 export type View = 'both' | Town;
-export type Level = 'sek1' | 'kurs';
-export const levels = { sek1: 'Sek I', kurs: 'Kursstufe' };
+export { levels, type Level } from '../investigations/model.js';
 export const layers = { traffic: 'Verkehr', work: 'Wirtschaft', base: 'Ortsplan heute' };
 export type Layers = Record<keyof typeof layers, boolean>;
 export type Panel = { town: Town; year: Year };
@@ -29,6 +29,7 @@ export type Illustration = {
 };
 export type Material = {
   town: Town;
+  workId?: string;
   /** Erstes Vergleichsjahr, in dem das Material angeboten wird. Kein Entstehungsdatum. */
   since: Year;
   date: string;
@@ -67,7 +68,7 @@ export const sourceBook: Record<SourceId, Material> = {
   E2: {
     town: 'es', since: 1847, date: '1845–1847', title: 'Die ersten Lokomotiven', kind: 'Stadtgeschichte · Rückblick',
     text: '1845 fuhren Züge von Cannstatt nach Esslingen, ab Dezember 1846 auch bis Plochingen. Im März 1846 wurde die Maschinenfabrik Esslingen gegründet. Sie baute ihr Werk am Neckar nahe der Pliensaubrücke. Im Oktober 1847 lieferte sie die ersten Lokomotiven an die württembergische Staatsbahn.',
-    citation: cityCitation + 'Zeittafel 1845 und 1846/1847.', url: cityEs,
+    workId: 'stadt-esslingen', citation: cityCitation + 'Zeittafel 1845 und 1846/1847.', url: cityEs,
     limit: 'Die zeitliche Reihenfolge erklärt für sich allein noch keine Standortwahl. Auch über die Verteilung der Gewinne sagt sie wenig.',
     prompt: 'Welche zwei verschiedenen Rollen spielte die Bahn für das Werk?',
     deepen: 'Trenne den Anschluss ans Schienennetz von der Nachfrage der Staatsbahn. Wie könntest du beide Einflüsse prüfen?',
@@ -106,7 +107,7 @@ export const sourceBook: Record<SourceId, Material> = {
   E6: {
     town: 'es', since: 1913, date: 'um 1900–1913', title: 'Platz für ein neues Werk', kind: 'Stadtgeschichte · Rückblick',
     text: 'Um 1900 wurde es am alten Standort eng. 1913 befand sich die Maschinenfabrik auf den Kiesäckern in Mettingen. Die Stadtgeschichte beschreibt, wie der Bau dort die Nutzung des Talbodens veränderte. Industrie, Handwerk und Wohnhäuser beanspruchten zunehmend landwirtschaftliche Flächen.',
-    citation: cityCitation + 'Zeittafel um 1900 und 1913 sowie Abschnitt zur Flächennutzung.', url: cityEs,
+    workId: 'stadt-esslingen', citation: cityCitation + 'Zeittafel um 1900 und 1913 sowie Abschnitt zur Flächennutzung.', url: cityEs,
     limit: 'Die Darstellung nennt mehrere Nutzungen. Wie viel Ackerland allein für das Werk verloren ging, bleibt offen. E2 stammt aus derselben Darstellung.',
     prompt: 'Wie könnten eine Bauernfamilie und die Werksleitung dieselbe Fläche bewerten?',
     deepen: 'Nach welchen Maßstäben ließe sich der wirtschaftliche Nutzen eines Werks gegen Flächenverlust abwägen?',
@@ -129,7 +130,7 @@ export const sourceBook: Record<SourceId, Material> = {
   B2: {
     town: 'eb', since: 1847, date: '11. Oktober 1847', title: 'Am neuen Bahnhof', kind: 'Geschichtspfad · Rückblick',
     text: 'Am 11. Oktober 1847 öffnete die Strecke Plochingen–Süßen. Damit nahm auch der Bahnhof Ebersbach den Betrieb auf. Zu Beginn fuhren jeden Tag drei Züge pro Richtung.',
-    citation: pathCitation + '42, Station 25.', url: cityEb + '#page=42',
+    workId: 'geschichtspfad-ebersbach', citation: pathCitation + '42, Station 25.', url: cityEb + '#page=42',
     limit: 'Der Fahrplan sagt nichts über Fahrpreise oder darüber, wer sich die Reise leisten konnte.',
     prompt: 'Was wurde dadurch möglich? Welche Angaben brauchst du für eine Aussage über die Fahrgäste?',
     deepen: 'Woran ließe sich messen, ob ein Bahnanschluss die Mobilität verschiedener Gruppen tatsächlich vergrößerte?',
@@ -137,7 +138,7 @@ export const sourceBook: Record<SourceId, Material> = {
   B3: {
     town: 'eb', since: 1847, date: '1846/47 und danach', title: 'Der Weg der Waren', kind: 'Geschichtspfad · Rückblick',
     text: 'Die Stadt beschreibt zwei Veränderungen. Beim Bau der Gleise 1846/47 wurde der Ort geteilt. Als Güter zunehmend mit dem Zug fuhren, fiel eine wichtige Verdienstmöglichkeit in Ebersbach weg.',
-    citation: pathCitation + '5.', url: cityEb + '#page=5',
+    workId: 'geschichtspfad-ebersbach', citation: pathCitation + '5.', url: cityEb + '#page=5',
     limit: 'Der Rückblick beziffert den Verlust nicht. Wann und wie stark er einzelne Familien traf, lässt er offen.',
     prompt: 'Lies auch B1. Welche Gruppe könnte Aufträge verloren haben? Warum ist das eine Vermutung?',
     deepen: 'Unterscheide die räumliche Trennung durch den Bau von einer wirtschaftlichen Folge der Verkehrsverlagerung.',
@@ -145,7 +146,7 @@ export const sourceBook: Record<SourceId, Material> = {
   B4: {
     town: 'eb', since: 1887, date: '1885–1887', title: 'Die Weberei am Ortsrand', kind: 'Geschichtspfad · Rückblick',
     text: '1885 warb Bürgermeister Frank für die Ansiedlung von Industrie. 1887 nahm die Baumwollspinnerei und -weberei Martin & Söhne aus Chur in Ebersbach mit 250 Webstühlen den Betrieb auf.',
-    citation: pathCitation + '28, Station 15.', url: cityEb + '#page=28',
+    workId: 'geschichtspfad-ebersbach', citation: pathCitation + '28, Station 15.', url: cityEb + '#page=28',
     limit: '250 Webstühle sind keine Zahl von Arbeitsplätzen. Was die Firma bei der Standortwahl entschied, erfahren wir hier nur zum Teil.',
     prompt: 'Wie viele Jahre lagen zwischen Bahnhof und Fabrik? Wer wurde vor der Eröffnung aktiv?',
     deepen: 'Vergleiche die Rolle lokaler Initiative mit der Rolle des Bahnanschlusses. Welche Entscheidung bleibt unbelegt?',
@@ -153,7 +154,7 @@ export const sourceBook: Record<SourceId, Material> = {
   B5: {
     town: 'eb', since: 1887, date: 'Industriezeit', title: 'Rohstoffe kommen an', kind: 'Geschichtspfad · Rückblick',
     text: 'Die Tafel zum Bahnhof beschreibt auch den Güterverkehr. Einen großen Teil der Rohstoffe, die Ebersbacher Betriebe verarbeiteten, brachten Züge in den Ort.',
-    citation: pathCitation + '42, Station 25.', url: cityEb + '#page=42',
+    workId: 'geschichtspfad-ebersbach', citation: pathCitation + '42, Station 25.', url: cityEb + '#page=42',
     limit: 'Der Text nennt weder ein Anfangsjahr noch einzelne Betriebe. Er belegt keinen bestimmten Transport zu Martin & Söhne im Jahr 1887.',
     prompt: 'Was konnte der Transport per Zug für eine Fabrik bedeuten? Was müsste ein Frachtbrief belegen?',
     deepen: 'Ist die Bahn hier Voraussetzung, Folge der Nachfrage oder beides? Entwirf eine Gegenprobe.',
@@ -161,7 +162,7 @@ export const sourceBook: Record<SourceId, Material> = {
   B6: {
     town: 'eb', since: 1913, date: '1880–1910', title: 'Ein Ort wächst', kind: 'Zahlen aus dem Geschichtspfad',
     text: '1880 lebten in Ebersbach 1.501 Menschen, 1910 waren es 2.804. Die Stadt verbindet die Zeit ab 1887 mit einer besseren wirtschaftlichen Lage und dem Bau von Fabriken.',
-    citation: pathCitation + '5.', url: cityEb + '#page=5',
+    workId: 'geschichtspfad-ebersbach', citation: pathCitation + '5.', url: cityEb + '#page=5',
     limit: 'Die Zahl der Einwohner misst weder den Wohlstand einzelner Familien noch die Gründe für das Wachstum. Der letzte Wert stammt von 1910.',
     prompt: 'Welches Wort im Rückblick ist schon eine Bewertung? Welche zweite Zahl würdest du dir wünschen?',
     deepen: 'Prüfe, wie weit die Einwohnerzahlen die wirtschaftliche Deutung der Stadt stützen. Welche Daten könnten ihr widersprechen?',
